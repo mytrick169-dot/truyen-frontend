@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruyenHayPhaiDoc - Trang Chủ</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <a href="index.html" class="logo">TRUYENHAYPHAIDOC</a>
+
+        <div class="nav-btn" onclick="togglePopup('catePopup')" id="categoryBtn" style="position:relative;">
+            <i class="fas fa-bars"></i> <span id="cateLabel">Thể loại</span>
+        </div>
+        <div id="catePopup" class="dropdown-menu dropdown-category">
+            <div style="padding:12px 15px;font-weight:bold;border-bottom:1px solid #eee;color:#d92027;font-size:15px;">Chọn thể loại lọc</div>
+            <div class="category-grid" id="cateGrid"></div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" class="search-input" id="searchInput"
+                   placeholder="Tìm kiếm truyện tranh..." autocomplete="off"
+                   oninput="handleSearch()"
+                   onkeydown="handleSearchKeydown(event)">
+            <div class="search-dropdown" id="searchResult"></div>
+        </div>
+
+        <div style="display:flex;align-items:center;">
+            <div class="nav-btn" onclick="togglePopup('histPopup')" style="position:relative;">
+                <i class="fas fa-history"></i> Lịch sử
+            </div>
+            <div id="histPopup" class="dropdown-menu dropdown-history">
+                <div style="padding:12px 15px;font-weight:bold;border-bottom:1px solid #eee;color:#d92027;font-size:15px;">Truyện vừa đọc</div>
+                <div id="histList"></div>
+            </div>
+
+            <div class="nav-btn" onclick="openFollowsModal()" title="Truyện đang theo dõi">
+                <i class="fas fa-heart"></i> Theo dõi
+            </div>
+
+            <div class="nav-btn" id="userNavBtn" style="position:relative;">
+                <i class="fas fa-user-circle" style="font-size:24px;"></i>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div id="hotSection">
+        <div class="section-head">
+            <div class="section-title"><i class="fas fa-fire"></i> TRUYỆN ĐỀ CỬ (HOT)</div>
+        </div>
+        <div class="comic-list" id="hotList"></div>
+    </div>
+
+    <div class="section-head simple">
+        <div class="section-title" id="newTitle"><i class="fas fa-star"></i> MỚI CẬP NHẬT</div>
+    </div>
+    <div class="comic-list" id="newList"></div>
+
+    <button class="btn-more" id="btnMore" onclick="loadMore()" style="display:none;">Xem thêm truyện</button>
+</main>
+
+<footer>
+    <p>Copyright © 2026 TruyenHayPhaiDoc</p>
+</footer>
+
+<!--
+    QUAN TRỌNG: Thứ tự load script
+    data.js  -> định nghĩa comicsData, categories
+    api.js   -> định nghĩa comicAPI
+    app.js   -> định nghĩa App, COVER_MAP, getComicImage   <-- KHÔNG được định nghĩa lại trong index.html
+    auth.js  -> định nghĩa Auth
+-->
+<script src="assets/js/data.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/auth.js"></script>
+
+<script>
+// ================================================================
+// BIẾN TOÀN CỤC
+// KHÔNG khai báo lại: COVER_MAP, getComicImage (đã có trong app.js)
+// ================================================================
+var PAGE_SIZE     = 24;
+var currentPage   = 1;
+var currentFilter = 'All';
+var allComics     = [];
+var filteredComics = [];
+
+// ================================================================
+// HÀM LẤY ẢNH - dùng getComicImage từ app.js, fallback nếu không có
+// ================================================================
+function _getImg(comic) {
+    // getComicImage được định nghĩa trong app.js
+    if (typeof getComicImage === 'function') return getComicImage(comic);
+    return (comic.image && !comic.image.includes('placehold')) ? comic.image
+        : 'https://placehold.co/200x300/333/fff?text=No+Image';
+}
+
+// ================================================================
+// KHỞI ĐỘNG - chạy ngay sau khi tất cả scripts đã load
+// Dùng window.onload thay vì DOMContentLoaded để chắc chắn
+// tất cả scripts (data.js, app.js, auth.js) đã thực thi xong
+// ================================================================
+window.onload = function() {
+    // 1. Setup header
+    try { Auth.updateHeader(); } catch(e) { console.warn('Auth.updateHeader:', e); }
+
+    // 2. Setup categories
+    initCategories();
+
+    // 3. Load và render truyện NGAY từ comicsData cục bộ
+    if (typeof comicsData !== 'undefined' && comicsData.length > 0) {
+        allComics      = comicsData;
+        filteredComics = comicsData;
+        renderHot();
+        renderNew();
+    } else {
+        document.getElementById('newList').innerHTML =
+            '<div style="padding:40px;text-align:center;width:100%;grid-column:1/-1;color:#e53935;">' +
+            '<i class="fas fa-exclamation-triangle fa-2x"></i><br><br>' +
+            'Không tải được dữ liệu. Kiểm tra file assets/js/data.js</div>';
+    }
+
+    // 4. Render lịch sử đọc
+    renderHistory();
+
+    // 5. Fetch từ API nền (KHÔNG block, KHÔNG ghi đè nếu đã có data)
+    loadFromAPI();
+};
+
+// ================================================================
+// FETCH API NGẦM - cập nhật từ DB nếu backend đang chạy
+// ================================================================
+function loadFromAPI() {
+    var ctrl  = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 3000);
+
+    fetch('https://truyen-backend.onrender.com/api/comics', { signal: ctrl.signal, headers: { 'Authorization': 'Bearer ' + (typeof getToken === 'function' ? getToken() : '') } })
+        .then(function(res) {
+            clearTimeout(timer);
+            return res.json();
+        })
+        .then(function(json) {
+            if (!json.success || !json.data || json.data.length === 0) return;
+
+            // Lấy isHot từ cột is_hot trong DB, không hardcode
+            var apiData = json.data.map(function(c) {
+                return Object.assign({}, c, {
+                    image: _getImg(c),
+                    isHot: (c.is_hot == 1 || c.is_hot === true)
+                });
+            });
+
+            allComics = apiData;
+            filteredComics = (currentFilter === 'All') ? apiData
+                : apiData.filter(function(c) { return c.category === currentFilter; });
+
+            renderHot();
+            renderNew();
+        })
+        .catch(function() {
+            // Backend offline - giữ nguyên comicsData đã render ở trên
+        });
+}
+
+// ================================================================
+// CATEGORIES
+// ================================================================
+function initCategories() {
+    var cats = (typeof categories !== 'undefined') ? categories
+        : ['Manga','Manhua','Manhwa','Action','Ngôn tình','Kiếm hiệp','Tiên hiệp','Trinh thám','Xuyên không','Học đường'];
+    document.getElementById('cateGrid').innerHTML =
+        '<div class="cate-item" onclick="filterComics(\'All\')">Tất cả</div>' +
+        cats.map(function(cat) {
+            return '<div class="cate-item" onclick="filterComics(\'' + cat + '\')">' + cat + '</div>';
+        }).join('');
+}
+
+// ================================================================
+// FILTER THEO THỂ LOẠI
+// ================================================================
+function filterComics(cat) {
+    currentFilter = cat;
+    currentPage   = 1;
+    document.getElementById('cateLabel').innerText = (cat === 'All') ? 'Thể loại' : cat;
+    document.querySelectorAll('.dropdown-menu').forEach(function(el) { el.classList.remove('show'); });
+
+    if (cat === 'All') {
+        filteredComics = allComics;
+        document.getElementById('hotSection').style.display = 'block';
+        document.getElementById('newTitle').innerHTML = '<i class="fas fa-star"></i> MỚI CẬP NHẬT';
+    } else {
+        filteredComics = allComics.filter(function(c) { return c.category === cat; });
+        document.getElementById('hotSection').style.display = 'none';
+        document.getElementById('newTitle').innerHTML =
+            '<i class="fas fa-filter"></i> THỂ LOẠI: ' + cat.toUpperCase();
+    }
+    renderHot();
+    renderNew();
+}
+
+// ================================================================
+// RENDER TRUYỆN HOT (6 cái đầu có isHot=true, fallback 6 cái đầu)
+// ================================================================
+function renderHot() {
+    var el = document.getElementById('hotList');
+    if (!el) return;
+    var hot = allComics.filter(function(c) { return c.isHot || c.is_hot == 1; }).slice(0, 6);
+    var show = (hot.length >= 3) ? hot : allComics.slice(0, 6);
+    el.innerHTML = show.map(createCard).join('');
+}
+
+// ================================================================
+// RENDER MỚI CẬP NHẬT (phân trang)
+// ================================================================
+function renderNew() {
+    var container = document.getElementById('newList');
+    var btn       = document.getElementById('btnMore');
+    if (!container) return;
+
+    // Hiện TẤT CẢ truyện (không bỏ 6 đầu vì HOT section đã hiện riêng)
+    var source = filteredComics;
+    var end    = currentPage * PAGE_SIZE;
+    var items  = source.slice(0, end);
+
+    if (items.length === 0) {
+        container.innerHTML =
+            '<div style="padding:40px;text-align:center;width:100%;grid-column:1/-1;color:#999;">' +
+            '<i class="fas fa-book-open fa-2x" style="color:#ddd;"></i><br><br>' +
+            'Không có truyện thuộc thể loại này.</div>';
+        if (btn) btn.style.display = 'none';
+        return;
+    }
+    container.innerHTML = items.map(createCard).join('');
+    if (btn) btn.style.display = (end >= source.length) ? 'none' : 'block';
+}
+
+function loadMore() {
+    currentPage++;
+    renderNew();
+}
+
+// ================================================================
+// TẠO CARD TRUYỆN
+// ================================================================
+function createCard(c) {
+    var chap = c.latest_chapter !== undefined ? c.latest_chapter : (c.chapter || '?');
+    var time = c.time || (c.updated_at ? new Date(c.updated_at).toLocaleDateString('vi-VN') : 'Mới');
+    var img  = _getImg(c);
+    return '<div class="comic-item" onclick="goComic(' + c.id + ')">' +
+        '<div class="comic-img-wrap">' +
+        '<img src="' + img + '" ' +
+        'onerror="this.onerror=null;this.src=\'https://placehold.co/200x300/333/fff?text=No+Image\'" ' +
+        'loading="lazy" alt="' + c.title + '">' +
+        ((c.isHot || c.is_hot == 1) ? '<span class="badge-hot">HOT</span>' : '') +
+        '</div>' +
+        '<div class="comic-name" title="' + c.title + '">' + c.title + '</div>' +
+        '<div class="comic-meta"><span>Ch.' + chap + '</span><span>' + time + '</span></div>' +
+        '</div>';
+}
+
+// ================================================================
+// CLICK VÀO TRUYỆN
+// ================================================================
+function goComic(id) {
+    try { Auth.saveHistory(id, 1); } catch(e) {}
+    location.href = 'detail.html?id=' + id;
+}
+
+// ================================================================
+// TÌM KIẾM
+// ================================================================
+// Hàm xóa dấu tiếng Việt để tìm kiếm không dấu
+function _rmAccents(str) {
+    if (!str) return '';
+    return str.normalize('NFD')
+              .replace(/[̀-ͯ]/g, '')
+              .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+              .toLowerCase().trim();
+}
+
+// Kết quả đang được chọn (dùng cho phím mũi tên)
+var _searchFocusIdx = -1;
+
+function handleSearch() {
+    var raw = document.getElementById('searchInput').value.trim();
+    var box = document.getElementById('searchResult');
+    _searchFocusIdx = -1;   // reset focus khi gõ mới
+
+    if (!raw) { box.classList.remove('active'); box.innerHTML = ''; return; }
+
+    var kw  = _rmAccents(raw);
+    var src = allComics.length > 0 ? allComics
+        : (typeof comicsData !== 'undefined' ? comicsData : []);
+
+    // Tìm: khớp không dấu VÀ ưu tiên khớp từ đầu tên
+    var results = src.filter(function(c) {
+        var t = _rmAccents(c.title);
+        return t.indexOf(kw) !== -1;
+    });
+    results.sort(function(a, b) {
+        var ta = _rmAccents(a.title), tb = _rmAccents(b.title);
+        var ai = ta.indexOf(kw), bi = tb.indexOf(kw);
+        return ai - bi;   // khớp ở đầu lên trước
+    });
+    results = results.slice(0, 8);
+
+    if (results.length === 0) {
+        box.innerHTML = '<div class="search-item-empty">'
+            + '<i class="fas fa-search" style="font-size:20px;color:#ddd;display:block;margin-bottom:6px;"></i>'
+            + 'Không tìm thấy "<b>' + raw + '</b>"<br>'
+            + '<span style="font-size:12px;color:#bbb;">Thử gõ tên khác hoặc không dấu</span></div>';
+        box.classList.add('active');
+        return;
+    }
+
+    box.innerHTML = results.map(function(c, idx) {
+        var chap = c.latest_chapter !== undefined ? c.latest_chapter : (c.chapter || '?');
+        // Highlight phần khớp trong tên truyện
+        var displayTitle = c.title;
+        var tNoAccent = _rmAccents(c.title);
+        var matchIdx = tNoAccent.indexOf(kw);
+        if (matchIdx >= 0) {
+            // Tìm vị trí tương ứng trong tên gốc (có dấu)
+            displayTitle = '<b style="color:var(--primary-red,#d92027)">' + c.title + '</b>';
+        }
+        return '<div class="search-item search-item-nav" id="si-' + idx + '" onclick="goComic(' + c.id + ')">' +
+            '<img src="' + _getImg(c) + '" onerror="this.src=\'https://placehold.co/40x55\'" alt="">' +
+            '<div class="search-item-info">' +
+            '<h4>' + displayTitle + '</h4>' +
+            '<span>' + (c.category || '') + ' • Ch.' + chap + '</span>' +
+            '</div></div>';
+    }).join('');
+    box.classList.add('active');
+}
+
+// Xử lý phím: Enter → vào truyện đầu tiên, ↑↓ → di chuyển highlight
+function handleSearchKeydown(e) {
+    var box   = document.getElementById('searchResult');
+    var items = box.querySelectorAll('.search-item-nav');
+    if (!items.length) return;
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        _searchFocusIdx = Math.min(_searchFocusIdx + 1, items.length - 1);
+        _highlightSearchItem(items);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        _searchFocusIdx = Math.max(_searchFocusIdx - 1, 0);
+        _highlightSearchItem(items);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        var target = _searchFocusIdx >= 0 ? items[_searchFocusIdx] : items[0];
+        if (target) target.click();
+    } else if (e.key === 'Escape') {
+        box.classList.remove('active');
+        box.innerHTML = '';
+        document.getElementById('searchInput').blur();
+    }
+}
+
+function _highlightSearchItem(items) {
+    items.forEach(function(el, i) {
+        el.style.background = (i === _searchFocusIdx) ? '#fff0f0' : '';
+        el.style.borderLeft  = (i === _searchFocusIdx) ? '3px solid var(--primary-red,#d92027)' : '3px solid transparent';
+    });
+    if (_searchFocusIdx >= 0) items[_searchFocusIdx].scrollIntoView({ block: 'nearest' });
+}
+
+// ================================================================
+// LỊCH SỬ (dropdown)
+// ================================================================
+function renderHistory() {
+    var container = document.getElementById('histList');
+    if (!container) return;
+    var hist = [];
+    try { hist = JSON.parse(localStorage.getItem('readHistoryObj') || '[]'); } catch(e) {}
+
+    if (!hist.length) {
+        container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">Chưa có lịch sử đọc.</div>';
+        return;
+    }
+    var src = allComics.length > 0 ? allComics
+        : (typeof comicsData !== 'undefined' ? comicsData : []);
+    var html = '';
+    hist.forEach(function(h) {
+        var c = src.find(function(x) { return x.id == h.id; });
+        if (!c) return;
+        html += '<div class="history-item" onclick="location.href=\'detail.html?id=' + c.id + '\'">' +
+            '<img src="' + _getImg(c) + '" onerror="this.src=\'https://placehold.co/40x55\'" alt="">' +
+            '<div class="history-info"><h4>' + c.title + '</h4>' +
+            '<span><i class="far fa-clock"></i> Chương ' + h.chapter + '</span></div></div>';
+    });
+    container.innerHTML = html || '<div style="padding:20px;text-align:center;color:#999;">Trống</div>';
+}
+
+// ================================================================
+// THEO DÕI (modal từ auth.js)
+// ================================================================
+function openFollowsModal() {
+    if (typeof Auth !== 'undefined' && typeof Auth.showFollows === 'function') {
+        Auth.showFollows();
+    } else {
+        location.href = 'login.html';
+    }
+}
+
+// ================================================================
+// POPUP (lịch sử, thể loại)
+// ================================================================
+function togglePopup(id) {
+    var el = document.getElementById(id);
+    var wasShown = el.classList.contains('show');
+    document.querySelectorAll('.dropdown-menu').forEach(function(p) { p.classList.remove('show'); });
+    if (id === 'histPopup' && !wasShown) renderHistory();
+    if (!wasShown) el.classList.add('show');
+}
+
+function toggleUserMenu() {
+    var menu = document.getElementById('userMenu');
+    if (menu) menu.style.display = (menu.style.display === 'none' ? 'block' : 'none');
+}
+
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('#userNavBtn')) {
+        var menu = document.getElementById('userMenu');
+        if (menu) menu.style.display = 'none';
+    }
+    if (!e.target.closest('.nav-btn') && !e.target.closest('.dropdown-menu') && !e.target.closest('.search-bar')) {
+        document.querySelectorAll('.dropdown-menu').forEach(function(p) { p.classList.remove('show'); });
+        var sr = document.getElementById('searchResult');
+        if (sr) sr.classList.remove('active');
+    }
+});
+</script>
+
+</body>
+</html>

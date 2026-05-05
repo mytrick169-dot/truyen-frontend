@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Truyện - TruyenHayPhaiDoc</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .chapter-scroll-box { max-height:420px; overflow-y:auto; border:1px solid #eee; border-radius:8px; }
+        .comment-item { display:flex; gap:15px; margin-bottom:20px; }
+        .comment-avatar { width:42px; height:42px; background:#f4f4f5; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:bold; color:#555; font-size:16px; }
+        .comment-body h5 { font-size:14px; margin:0 0 4px 0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .comment-body p { font-size:14px; color:#555; margin:0; }
+        .comment-body small { font-size:12px; color:#bbb; }
+        .btn-send-comment { background:#333; color:white; border:none; padding:9px 22px; border-radius:5px; font-weight:bold; cursor:pointer; float:right; margin-top:10px; }
+        .btn-send-comment:hover { background:var(--primary-red); }
+        .loading-spinner { padding:30px; text-align:center; color:#999; }
+        .btn-dt-follow.following { background:#22c55e !important; color:#fff !important; border-color:#22c55e !important; }
+        #replyBadge { display:none; align-items:center; gap:8px; background:#fff0f1; border:1px solid #e63946; border-radius:6px; padding:6px 12px; margin-bottom:8px; font-size:13px; color:#e63946; }
+        #replyBadge button { background:none; border:none; color:#e63946; cursor:pointer; font-size:16px; line-height:1; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <a href="index.html" class="logo">TRUYENHAYPHAIDOC</a>
+        <div class="nav-btn" onclick="togglePopup('catePopup')" style="position:relative;">
+            <i class="fas fa-bars"></i> Thể loại
+        </div>
+        <div id="catePopup" class="dropdown-menu dropdown-category">
+            <div style="padding:12px 15px;font-weight:bold;border-bottom:1px solid #eee;color:#d92027;font-size:15px;">Chọn thể loại lọc</div>
+            <div class="category-grid" id="cateGrid"></div>
+        </div>
+        <div class="search-bar">
+            <input type="text" class="search-input" id="searchInput" placeholder="Tìm kiếm truyện..." autocomplete="off" oninput="handleSearch()" onkeydown="handleSearchKeydown(event)">
+            <div class="search-dropdown" id="searchResult"></div>
+        </div>
+        <div style="display:flex;align-items:center;">
+            <div class="nav-btn" onclick="togglePopup('histPopup')" style="position:relative;"><i class="fas fa-history"></i> Lịch sử</div>
+            <div id="histPopup" class="dropdown-menu dropdown-history">
+                <div style="padding:12px 15px;font-weight:bold;border-bottom:1px solid #eee;color:#d92027;font-size:15px;">Truyện vừa đọc</div>
+                <div id="histList"></div>
+            </div>
+            <div class="nav-btn" id="userNavBtn" style="position:relative;">
+                <i class="fas fa-user-circle" style="font-size:24px;"></i>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div class="detail-breadcrumb">
+        <a href="index.html">Trang chủ</a> <span>›</span>
+        <a href="#" id="breadcrumb-category">Thể loại</a> <span>›</span>
+        <span style="font-weight:bold;color:#d92027" id="crumb-title">Đang tải...</span>
+    </div>
+
+    <div class="detail-layout">
+        <div class="dt-main">
+            <!-- INFO BOX -->
+            <div class="dt-info-card" id="info-box">
+                <div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><br><br>Đang tải...</div>
+            </div>
+
+            <!-- CHAPTERS -->
+            <div class="dt-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div><i class="fas fa-list"></i> Danh sách chương</div>
+                <button class="btn-dt-view-all" style="margin:0;padding:6px 20px;" onclick="openChapterModal()">
+                    Tìm nhanh <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div class="chapter-scroll-box">
+                <table class="dt-table">
+                    <tbody id="chapter-list">
+                        <tr><td colspan="2" class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Đang tải chương...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- COMMENTS -->
+            <div class="dt-header" style="margin-top:40px;">
+                <i class="fas fa-comments"></i> Bình luận cộng đồng
+                <span id="commentCount" style="margin-left:8px;font-size:14px;color:#fff;background:rgba(255,255,255,0.3);padding:2px 10px;border-radius:10px;">0</span>
+            </div>
+            <div class="dt-comment-wrap">
+                <div id="replyBadge">
+                    <i class="fas fa-reply"></i> Đang phản hồi: <strong id="replyBadgeName"></strong>
+                    <button onclick="cancelReply()">✕</button>
+                </div>
+                <div class="dt-input-row">
+                    <div class="dt-user-avatar"></div>
+                    <textarea class="dt-input" id="commentInput" placeholder="Chia sẻ cảm nghĩ của bạn..."></textarea>
+                </div>
+                <div style="overflow:hidden;">
+                    <button class="btn-send-comment" onclick="submitComment()">Gửi bình luận</button>
+                </div>
+                <div style="margin-top:25px;" id="commentList">
+                    <div style="padding:20px;text-align:center;color:#999;">Chưa có bình luận.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="dt-sidebar">
+            <div class="dt-sidebar-box">
+                <div class="dt-sidebar-head"><i class="fas fa-fire"></i> TRUYỆN ĐỀ CỬ (HOT)</div>
+                <div id="sidebar-list"></div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- MODAL TÌM CHƯƠNG -->
+<div class="chapter-modal-overlay" id="chapterModal">
+    <div class="chapter-modal-box">
+        <div class="chapter-modal-header">
+            <h3><i class="fas fa-list"></i> Chọn nhanh chương</h3>
+            <button class="chapter-modal-close" onclick="closeChapterModal()">&times;</button>
+        </div>
+        <div class="chapter-modal-search">
+            <input type="number" class="chapter-search-input" id="chapterSearchInput" placeholder="Gõ số chương (VD: 15)..." oninput="searchChapter()">
+        </div>
+        <div class="chapter-modal-body" id="chapterModalBody"></div>
+    </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+// ================================================================
+// QUAN TRỌNG: KHÔNG khai báo lại bất kỳ const nào đã có trong:
+//   api.js  -> const API_BASE, const getToken, const authHeaders, const comicAPI
+//   app.js  -> const COVER_MAP, const App
+//   data.js -> const comicsData, const categories
+// Dùng var hoặc tên khác để tránh crash
+// ================================================================
+
+var DT_API = 'https://truyen-backend.onrender.com/api';  // Tên khác với API_BASE của api.js
+var currentStory           = null;
+var currentReadingChapter  = 1;
+var chaptersData           = [];
+var isFollowing            = false;
+var replyToId              = null;
+
+// ================================================================
+// KHỞI ĐỘNG - window.onload đảm bảo tất cả scripts đã chạy xong
+// ================================================================
+window.onload = function() {
+    try { Auth.updateHeader(); } catch(e) {}
+    initCategories();
+    renderHistory();
+    renderSidebar();        // Render ngay từ local (nhanh)
+    fetchSidebarFromAPI(); // Cập nhật từ API (đúng is_hot)
+    initCommentArea();
+
+    var id = parseInt(new URLSearchParams(window.location.search).get('id')) || 1;
+
+    // BƯỚC 1: Render ngay từ comicsData local (không chờ API)
+    var localComic = null;
+    if (typeof comicsData !== 'undefined') {
+        localComic = comicsData.find(function(c) { return c.id == id; });
+    }
+    if (localComic) {
+        currentStory = localComic;
+        var hist = [];
+        try { hist = JSON.parse(localStorage.getItem('readHistoryObj') || '[]'); } catch(e) {}
+        var hi = hist.find(function(h) { return h.id == id; });
+        if (hi) currentReadingChapter = hi.chapter;
+        renderInfo(localComic);
+        // Tạo danh sách chương giả từ số chapter
+        var totalChaps = parseInt(localComic.latest_chapter || localComic.chapter || 10);
+        var fakeChapters = [];
+        for (var i = totalChaps; i >= 1; i--) {
+            fakeChapters.push({ chapter_number: i, created_at: null });
+        }
+        chaptersData = fakeChapters;
+        renderChapterList(chaptersData);
+    } else {
+        document.getElementById('info-box').innerHTML =
+            '<p style="color:red;padding:20px;"><i class="fas fa-exclamation-triangle"></i> Không tìm thấy truyện ID=' + id + '</p>';
+    }
+
+    // BƯỚC 2: Fetch từ API nền - cập nhật nếu backend online
+    fetchDetailFromAPI(id);
+    fetchCommentsFromAPI(id);
+};
+
+// ================================================================
+// FETCH CHI TIẾT TỪ API (có timeout, không block UI)
+// ================================================================
+function fetchDetailFromAPI(id) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 4000);
+
+    fetch(DT_API + '/comics/' + id, { signal: ctrl.signal, headers: { 'Authorization': 'Bearer ' + (getToken ? getToken() : '') } })
+        .then(function(res) { clearTimeout(timer); return res.json(); })
+        .then(function(json) {
+            if (!json.success || !json.data) return;
+            var c = json.data;
+            c.image = (typeof getComicImage === 'function') ? getComicImage(c) : (c.image || '');
+            currentStory = c;
+            renderInfo(c);
+            loadFollowStatus(id);
+            return fetchChaptersFromAPI(id, c);
+        })
+        .catch(function() {
+            // Backend offline - giữ bản render local ở trên
+        });
+}
+
+function fetchChaptersFromAPI(id, comic) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 4000);
+
+    return fetch(DT_API + '/comics/' + id + '/chapters', { signal: ctrl.signal, headers: { 'Authorization': 'Bearer ' + (getToken ? getToken() : '') } })
+        .then(function(res) { clearTimeout(timer); return res.json(); })
+        .then(function(json) {
+            if (json.success && json.data && json.data.length > 0) {
+                chaptersData = json.data;
+            } else {
+                // Tạo từ số chương của truyện
+                var total = parseInt(comic.latest_chapter || comic.chapter || 10);
+                chaptersData = [];
+                for (var i = total; i >= 1; i--) {
+                    chaptersData.push({ chapter_number: i, created_at: null });
+                }
+            }
+            renderChapterList(chaptersData);
+        })
+        .catch(function() {});
+}
+
+function fetchCommentsFromAPI(id) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 4000);
+
+    fetch(DT_API + '/comics/' + id + '/comments', { signal: ctrl.signal, headers: { 'Authorization': 'Bearer ' + (getToken ? getToken() : '') } })
+        .then(function(res) { clearTimeout(timer); return res.json(); })
+        .then(function(json) {
+            if (json.success) renderComments(json.data || []);
+        })
+        .catch(function() {});
+}
+
+// ================================================================
+// FOLLOW STATUS
+// ================================================================
+function loadFollowStatus(comicId) {
+    var user = null;
+    try { user = Auth.get(); } catch(e) {}
+    if (!user) return;
+
+    var ctrl = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 3000);
+
+    fetch(DT_API + '/comics/' + comicId + '/follow-status', {
+        headers: { 'Authorization': 'Bearer ' + user.token },
+        signal: ctrl.signal
+    })
+    .then(function(res) { clearTimeout(timer); return res.json(); })
+    .then(function(d) {
+        if (d.success) {
+            isFollowing = d.data.is_following;
+            if (currentStory) currentStory.followers_count = d.data.followers_count;
+            updateFollowBtn();
+        }
+    })
+    .catch(function() {});
+}
+
+function toggleFollow() {
+    var user = null;
+    try { user = Auth.get(); } catch(e) {}
+    if (!user) { alert('Vui lòng đăng nhập để theo dõi truyện!'); location.href = 'login.html'; return; }
+    if (!currentStory) return;
+
+    var btn = document.getElementById('followBtn');
+    if (btn) btn.disabled = true;
+
+    fetch(DT_API + '/comics/' + currentStory.id + '/follow', {
+        method: isFollowing ? 'DELETE' : 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + user.token }
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(d) {
+        if (d.success) {
+            // Lấy trạng thái chính xác từ server
+            isFollowing = (d.following !== undefined) ? d.following : !isFollowing;
+            // Cập nhật followers count ngay lập tức không cần reload
+            if (d.followers !== undefined) {
+                var fc = document.getElementById('followersCount');
+                if (fc) fc.innerHTML = '<i class="fas fa-users" style="color:#e63946;margin-right:4px;"></i>' + d.followers + ' người theo dõi';
+                if (currentStory) currentStory.followers_count = d.followers;
+            }
+            updateFollowBtn();
+        } else {
+            alert(d.message || 'Lỗi!');
+        }
+    })
+    .catch(function() { alert('Lỗi kết nối server!'); })
+    .finally(function() { if (btn) btn.disabled = false; });
+}
+
+function updateFollowBtn() {
+    var btn = document.getElementById('followBtn');
+    if (!btn) return;
+    if (isFollowing) {
+        btn.innerHTML = '<i class="fas fa-check"></i> ĐANG THEO DÕI';
+        btn.classList.add('following');
+    } else {
+        btn.innerHTML = '<i class="fas fa-heart"></i> THEO DÕI';
+        btn.classList.remove('following');
+    }
+}
+
+// ================================================================
+// RENDER INFO
+// ================================================================
+function renderInfo(story) {
+    document.title = story.title + ' - TruyenHayPhaiDoc';
+    document.getElementById('crumb-title').innerText = story.title;
+    var bc = document.getElementById('breadcrumb-category');
+    bc.innerText = story.category || 'Thể loại';
+    bc.href = 'index.html?filter=' + encodeURIComponent(story.category || '');
+
+    var views = parseInt(story.views || 0);
+    var vs = views >= 1e6 ? (views/1e6).toFixed(1)+'M'
+           : views >= 1e3 ? (views/1e3).toFixed(0)+'K'
+           : (views || story.views || '0').toString();
+
+    var imgSrc = (typeof getComicImage === 'function') ? getComicImage(story) : (story.image || 'https://placehold.co/220x330');
+
+    document.getElementById('info-box').innerHTML =
+        '<div class="dt-cover"><img src="' + imgSrc + '" onerror="this.src=\'https://placehold.co/220x330\'"></div>' +
+        '<div class="dt-meta">' +
+        '<h1 class="dt-title">' + story.title + '</h1>' +
+        '<div class="dt-row"><strong>Tác giả:</strong> ' + (story.author || 'Đang cập nhật') + '</div>' +
+        '<div class="dt-row"><strong>Trạng thái:</strong> <span class="dt-status">' + (story.status || 'Đang tiến hành') + '</span></div>' +
+        '<div class="dt-row"><strong>Lượt xem:</strong> ' + vs + '</div>' +
+        '<div class="dt-row"><strong>Thể loại:</strong> ' + (story.category || '') + '</div>' +
+        '<div class="dt-row"><strong>Mô tả:</strong> <span style="color:#666;">' + (story.description || 'Đang cập nhật...') + '</span></div>' +
+        '<div class="dt-actions">' +
+        '<button class="btn-dt-read" onclick="goToChapter(' + currentReadingChapter + ')">' +
+        '<i class="fas fa-book-open"></i> ' + (currentReadingChapter > 1 ? 'ĐỌC TIẾP CHƯƠNG ' + currentReadingChapter : 'ĐỌC TỪ ĐẦU') +
+        '</button>' +
+        '<button class="btn-dt-follow ' + (isFollowing ? 'following' : '') + '" id="followBtn" onclick="toggleFollow()">' +
+        '<i class="fas fa-' + (isFollowing ? 'check' : 'heart') + '"></i> ' + (isFollowing ? 'ĐANG THEO DÕI' : 'THEO DÕI') +
+        '</button>' +
+        '</div>' +
+        '<div style="margin-top:10px;font-size:13px;color:#888;" id="followersCount">' +
+        '<i class="fas fa-users" style="color:#e63946;margin-right:4px;"></i>' + (story.followers_count || 0) + ' người theo dõi' +
+        '</div></div>';
+}
+
+// ================================================================
+// RENDER CHAPTER LIST
+// ================================================================
+function renderChapterList(chapters) {
+    var list = document.getElementById('chapter-list');
+    if (!chapters || !chapters.length) {
+        list.innerHTML = '<tr><td colspan="2" style="text-align:center;padding:20px;color:#999;">Chưa có chương nào.</td></tr>';
+        return;
+    }
+    var html = '';
+    chapters.forEach(function(ch) {
+        var n = ch.chapter_number || ch.chapterNumber || ch;
+        var isCur = n === currentReadingChapter;
+        var dt = ch.created_at ? new Date(ch.created_at).toLocaleDateString('vi-VN') : '';
+        html += '<tr style="' + (isCur ? 'background:#fff0f1;' : '') + '" id="row-chap-' + n + '">' +
+            '<td style="width:70%;"><span class="dt-chap-link" onclick="goToChapter(' + n + ')">Chương ' + n + '</span>' +
+            (isCur ? '<span style="background:var(--primary-red);color:white;padding:2px 8px;font-size:10px;border-radius:10px;margin-left:10px;">Đang đọc</span>' : '') +
+            '</td><td style="color:#888;font-size:12px;">' + dt + '</td></tr>';
+    });
+    list.innerHTML = html;
+    setTimeout(function() {
+        var el = document.getElementById('row-chap-' + currentReadingChapter);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
+}
+
+// ================================================================
+// RENDER COMMENTS
+// ================================================================
+function renderComments(comments) {
+    var box = document.getElementById('commentList');
+    var countEl = document.getElementById('commentCount');
+    // Đếm cả reply
+    var total = 0;
+    if (comments) comments.forEach(function(c) { total += 1 + (c.replies ? c.replies.length : 0); });
+    if (countEl) countEl.innerText = total;
+
+    if (!comments || !comments.length) {
+        box.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">Chưa có bình luận. Hãy là người đầu tiên!</div>';
+        return;
+    }
+
+    // Lưu map id→name để dùng trong event delegation
+    window._commentNames = {};
+    comments.forEach(function(c) {
+        window._commentNames[c.id] = c.user_name || c.userName || 'Ẩn danh';
+    });
+
+    box.innerHTML = comments.map(function(c) {
+        var name = c.user_name || c.userName || 'Ẩn danh';
+        var time = c.created_at ? new Date(c.created_at).toLocaleString('vi-VN') : 'Vừa xong';
+        var replyArr = Array.isArray(c.replies) ? c.replies : [];
+        var repliesHtml = replyArr.map(function(r) {
+            var rname = r.user_name || 'Ẩn danh';
+            var rtime = r.created_at ? new Date(r.created_at).toLocaleString('vi-VN') : '';
+            return '<div class="comment-item" style="margin-bottom:8px;padding:8px 10px;background:#fafafa;border-radius:8px;">' +
+                '<div class="comment-avatar" style="width:30px;height:30px;font-size:12px;flex-shrink:0;">' + rname[0].toUpperCase() + '</div>' +
+                '<div class="comment-body" style="flex:1;">' +
+                '<h5 style="font-size:13px;">' + rname +
+                ' <span style="font-size:10px;color:#888;font-weight:400;">↩ Phản hồi</span></h5>' +
+                '<p style="font-size:13px;">' + r.content + '</p>' +
+                '<small>' + rtime + '</small>' +
+                '</div></div>';
+        }).join('');
+
+        var replyCount = replyArr.length;
+        // Dùng data-cid thay vì nhúng name trực tiếp vào onclick → tránh lỗi tên có dấu/nháy
+        return '<div class="comment-item" style="margin-bottom:16px;">' +
+            '<div class="comment-avatar">' + name[0].toUpperCase() + '</div>' +
+            '<div class="comment-body" style="flex:1;">' +
+            '<h5>' + name +
+            ' <span style="background:#e63946;color:white;font-size:10px;padding:2px 6px;border-radius:3px;">ĐỘC GIẢ</span></h5>' +
+            '<p>' + c.content + '</p>' +
+            '<div style="display:flex;align-items:center;gap:12px;margin-top:4px;">' +
+            '<small>' + time + '</small>' +
+            '<button class="btn-reply-comment" data-cid="' + c.id + '" data-name="' + name.replace(/"/g,'&quot;') + '" ' +
+            'style="font-size:11px;color:#888;background:none;border:none;cursor:pointer;">' +
+            '<i class="fas fa-reply"></i> Phản hồi' + (replyCount > 0 ? ' (' + replyCount + ')' : '') +
+            '</button>' +
+            '</div>' +
+            (repliesHtml ? '<div style="margin-top:10px;padding-left:14px;border-left:3px solid #e63946;">' + repliesHtml + '</div>' : '') +
+            '</div></div>';
+    }).join('');
+
+    // Gắn event delegation cho tất cả nút Phản hồi
+    box.querySelectorAll('.btn-reply-comment').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            replyTo(parseInt(this.dataset.cid), this.dataset.name);
+        });
+    });
+}
+
+// ================================================================
+// COMMENT AREA INIT - hiển thị avatar user hoặc nhắc đăng nhập
+// ================================================================
+function initCommentArea() {
+    var user = null;
+    try { user = Auth.get(); } catch(e) {}
+    var avatarEl = document.querySelector('.dt-user-avatar');
+    var inputEl  = document.getElementById('commentInput');
+    var sendBtn  = document.querySelector('.btn-send-comment');
+    if (!avatarEl) return;
+
+    if (user) {
+        // Hiển thị chữ cái đầu username làm avatar
+        avatarEl.style.cssText = 'width:40px;height:40px;border-radius:50%;background:var(--primary-red);' +
+            'display:flex;align-items:center;justify-content:center;' +
+            'color:white;font-weight:bold;font-size:16px;flex-shrink:0;';
+        avatarEl.textContent = user.username.charAt(0).toUpperCase();
+        if (inputEl) inputEl.placeholder = 'Chia sẻ cảm nghĩ của bạn, ' + user.username + '...';
+    } else {
+        // Chưa đăng nhập - hiển thị icon mờ và placeholder nhắc login
+        avatarEl.style.cssText = 'width:40px;height:40px;border-radius:50%;background:#f0f0f0;' +
+            'display:flex;align-items:center;justify-content:center;color:#bbb;font-size:20px;flex-shrink:0;';
+        avatarEl.innerHTML = '<i class="fas fa-user"></i>';
+        if (inputEl) {
+            inputEl.placeholder = 'Đăng nhập để bình luận...';
+            inputEl.onclick = function() { location.href = 'login.html'; };
+            inputEl.style.cursor = 'pointer';
+        }
+        if (sendBtn) {
+            sendBtn.onclick = function() { location.href = 'login.html'; };
+        }
+    }
+}
+
+// ================================================================
+// SUBMIT COMMENT
+// ================================================================
+function replyTo(cid, name) {
+    replyToId = cid;
+    var i = document.getElementById('commentInput');
+    i.value = '@' + name + ' '; i.focus();
+    document.getElementById('replyBadge').style.display = 'flex';
+    document.getElementById('replyBadgeName').textContent = name;
+}
+function cancelReply() {
+    replyToId = null;
+    document.getElementById('replyBadge').style.display = 'none';
+    document.getElementById('commentInput').value = '';
+}
+
+function submitComment() {
+    var user = null;
+    try { user = Auth.get(); } catch(e) {}
+    if (!user) { 
+        if (confirm('Bạn cần đăng nhập để bình luận. Đi đến trang đăng nhập?')) {
+            location.href = 'login.html';
+        }
+        return;
+    }
+    var input = document.getElementById('commentInput');
+    var content = input.value.trim();
+    if (!content) { alert('Vui lòng nhập nội dung!'); return; }
+    if (!currentStory) { alert('Lỗi: không xác định được truyện!'); return; }
+
+    fetch(DT_API + '/comics/' + currentStory.id + '/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (user ? user.token : '') },
+        body: JSON.stringify({ content: content, userName: user ? user.username : 'Ẩn danh', parentId: replyToId ? parseInt(replyToId) : null })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(d) {
+        if (d.success) {
+            input.value = ''; cancelReply();
+            fetchCommentsFromAPI(currentStory.id);
+        } else { alert(d.message || 'Gửi thất bại'); }
+    })
+    .catch(function() { alert('Lỗi kết nối!'); });
+}
+
+// ================================================================
+// SIDEBAR
+// ================================================================
+function renderSidebar(apiData) {
+    // Ưu tiên dùng data từ API (có is_hot đúng), fallback comicsData local
+    var source = apiData || (typeof comicsData !== 'undefined' ? comicsData : []);
+
+    // Lọc truyện HOT trước, nếu không đủ 5 thì lấy thêm truyện thường
+    var hot   = source.filter(function(c) { return c.is_hot == 1 || c.is_hot === true; });
+    var other = source.filter(function(c) { return !(c.is_hot == 1 || c.is_hot === true); });
+    var data  = hot.concat(other).slice(0, 5);
+
+    if (!data.length) return;
+
+    document.getElementById('sidebar-list').innerHTML = data.map(function(c, i) {
+        // Lấy ảnh: dùng getComicImage nếu có, nếu URL lỗi thì placeholder có tên
+        var img = '';
+        if (typeof getComicImage === 'function') {
+            img = getComicImage(c);
+        } else {
+            img = c.image || '';
+        }
+        // Nếu vẫn là placeholder xám → tạo placeholder đỏ có tên
+        if (!img || img.includes('placehold.co/200x300/333') || img.includes('placehold.co/50x70')) {
+            img = 'https://placehold.co/50x70/e63946/ffffff?text=' + encodeURIComponent((c.title || '?').substring(0, 6));
+        }
+        var onerr = "this.onerror=null;this.src='https://placehold.co/50x70/e63946/ffffff?text=" + encodeURIComponent((c.title || '?').substring(0, 6)) + "';";
+        var views = parseInt(c.views || 0);
+        var vs = views >= 1e6 ? (views/1e6).toFixed(1)+'M' : views >= 1e3 ? (views/1e3).toFixed(0)+'K' : (c.views || '0').toString();
+        return '<div class="dt-top-item" onclick="handleComicClick(' + c.id + ')">' +
+            '<div class="dt-top-rank">' + (i+1) + '</div>' +
+            '<img src="' + img + '" class="dt-top-img" onerror="' + onerr + '">' +
+            '<div class="dt-top-info"><h4>' + c.title + '</h4><span><i class="fas fa-eye"></i> ' + vs + '</span></div>' +
+            '</div>';
+    }).join('');
+}
+
+// Fetch sidebar từ API (lọc is_hot=1 từ server)
+function fetchSidebarFromAPI() {
+    fetch(DT_API + '/comics', {
+        signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined,
+        headers: { 'Authorization': 'Bearer ' + (getToken ? getToken() : '') }
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(json) {
+        if (json.success && json.data && json.data.length > 0) {
+            renderSidebar(json.data);
+        }
+    })
+    .catch(function() {
+        // API offline, giữ nguyên comicsData local đã render
+    });
+}
+
+// ================================================================
+// CHAPTER MODAL
+// ================================================================
+function goToChapter(n) {
+    try { Auth.saveHistory(currentStory.id, n); } catch(e) {}
+    location.href = 'read.html?id=' + currentStory.id + '&chap=' + n;
+}
+function handleComicClick(id) {
+    try { Auth.saveHistory(id, 1); } catch(e) {}
+    location.href = 'detail.html?id=' + id;
+}
+function openChapterModal() {
+    document.getElementById('chapterModal').classList.add('active');
+    document.getElementById('chapterSearchInput').value = '';
+    searchChapter();
+    setTimeout(function() { document.getElementById('chapterSearchInput').focus(); }, 100);
+}
+function closeChapterModal() { document.getElementById('chapterModal').classList.remove('active'); }
+function searchChapter() {
+    var val = document.getElementById('chapterSearchInput').value.trim();
+    var body = document.getElementById('chapterModalBody');
+    var f = val ? chaptersData.filter(function(ch) { return String(ch.chapter_number || ch).includes(val); }) : chaptersData;
+    if (!f.length) { body.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">Không tìm thấy</div>'; return; }
+    var html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;padding:8px;">';
+    f.slice(0, 100).forEach(function(ch) {
+        var n = ch.chapter_number || ch;
+        var isCur = n === currentReadingChapter;
+        html += '<button onclick="goToChapter(' + n + ');closeChapterModal();" ' +
+            'style="padding:8px 5px;border:1px solid #eee;border-radius:6px;cursor:pointer;font-size:14px;' +
+            'background:' + (isCur ? 'var(--primary-red)' : '#fff') + ';' +
+            'color:' + (isCur ? '#fff' : '#333') + ';">Chương ' + n + '</button>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+}
+
+// ================================================================
+// SEARCH, CATEGORIES, HISTORY, POPUP
+// ================================================================
+function _rmAccents(str) {
+    if (!str) return '';
+    return str.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+              .replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+}
+function goComic(id) {
+    try { Auth.saveHistory(id, 1); } catch(e) {}
+    location.href = 'detail.html?id=' + id;
+}
+var _searchFocusIdx = -1;
+function handleSearch() {
+    var raw = document.getElementById('searchInput').value.trim();
+    var box = document.getElementById('searchResult');
+    _searchFocusIdx = -1;
+    if (!raw) { box.classList.remove('active'); box.innerHTML = ''; return; }
+    var kw  = _rmAccents(raw);
+    var src = (typeof allComics !== 'undefined' && allComics.length > 0) ? allComics
+        : (typeof comicsData !== 'undefined' ? comicsData : []);
+    var results = src.filter(function(c){ return _rmAccents(c.title).indexOf(kw) !== -1; });
+    results.sort(function(a,b){ return _rmAccents(a.title).indexOf(kw) - _rmAccents(b.title).indexOf(kw); });
+    results = results.slice(0, 8);
+    if (!results.length) {
+        box.innerHTML = '<div class="search-item-empty">Không tìm thấy "' + raw + '"</div>';
+        box.classList.add('active'); return;
+    }
+    var imgFn = typeof getComicImage === 'function' ? getComicImage : (typeof _getImg === 'function' ? _getImg : function(c){ return c.image||''; });
+    box.innerHTML = results.map(function(c,i){
+        var chap = c.latest_chapter !== undefined ? c.latest_chapter : (c.chapter||'?');
+        return '<div class="search-item search-item-nav" id="si-'+i+'" onclick="goComic('+c.id+')">' +
+            '<img src="'+imgFn(c)+'" onerror="this.src=\'https://placehold.co/40x55\'" alt="">' +
+            '<div class="search-item-info"><h4>'+c.title+'</h4>' +
+            '<span>'+(c.category||'')+' • Ch.'+chap+'</span></div></div>';
+    }).join('');
+    box.classList.add('active');
+}
+function handleSearchKeydown(e) {
+    var box=document.getElementById('searchResult');
+    var items=box.querySelectorAll('.search-item-nav');
+    if (!items.length) return;
+    if (e.key==='ArrowDown'){e.preventDefault();_searchFocusIdx=Math.min(_searchFocusIdx+1,items.length-1);_hlSearch(items);}
+    else if (e.key==='ArrowUp'){e.preventDefault();_searchFocusIdx=Math.max(_searchFocusIdx-1,0);_hlSearch(items);}
+    else if (e.key==='Enter'){e.preventDefault();var t=_searchFocusIdx>=0?items[_searchFocusIdx]:items[0];if(t)t.click();}
+    else if (e.key==='Escape'){box.classList.remove('active');box.innerHTML='';document.getElementById('searchInput').blur();}
+}
+function _hlSearch(items){
+    items.forEach(function(el,i){
+        el.style.background=i===_searchFocusIdx?'#fff0f0':'';
+        el.style.borderLeft=i===_searchFocusIdx?'3px solid #d92027':'3px solid transparent';
+    });
+    if(_searchFocusIdx>=0)items[_searchFocusIdx].scrollIntoView({block:'nearest'});
+}
+
+function initCategories() {
+    var cats = (typeof categories !== 'undefined') ? categories
+        : ['Manga','Manhua','Manhwa','Action','Ngôn tình','Kiếm hiệp','Tiên hiệp','Trinh thám','Xuyên không','Học đường'];
+    document.getElementById('cateGrid').innerHTML =
+        '<div class="cate-item" onclick="location.href=\'index.html\'">Tất cả</div>' +
+        cats.map(function(cat) {
+            return '<div class="cate-item" onclick="location.href=\'index.html?filter=' + encodeURIComponent(cat) + '\'">' + cat + '</div>';
+        }).join('');
+}
+
+function renderHistory() {
+    var box = document.getElementById('histList');
+    var h = [];
+    try { h = JSON.parse(localStorage.getItem('readHistoryObj') || '[]'); } catch(e) {}
+    if (!h.length) { box.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">Trống</div>'; return; }
+    var data = (typeof comicsData !== 'undefined') ? comicsData : [];
+    var img_fn = (typeof getComicImage === 'function') ? getComicImage : function(c) { return c.image || ''; };
+    var html = h.map(function(item) {
+        var c = data.find(function(x) { return x.id == item.id; });
+        if (!c) return '';
+        return '<div class="history-item" onclick="location.href=\'detail.html?id=' + c.id + '\'">' +
+            '<img src="' + img_fn(c) + '" onerror="this.src=\'https://placehold.co/40x55\'">' +
+            '<div class="history-info"><h4>' + c.title + '</h4>' +
+            '<span>Đang đọc chương ' + item.chapter + '</span></div></div>';
+    }).filter(Boolean).join('');
+    box.innerHTML = html || '<div style="padding:20px;text-align:center;color:#999;">Trống</div>';
+}
+
+function togglePopup(id) {
+    var el = document.getElementById(id);
+    var shown = el.classList.contains('show');
+    document.querySelectorAll('.dropdown-menu').forEach(function(p) { p.classList.remove('show'); });
+    if (id === 'histPopup' && !shown) renderHistory();
+    if (!shown) el.classList.add('show');
+}
+
+window.onclick = function(e) {
+    if (!e.target.closest('.nav-btn') && !e.target.closest('.dropdown-menu') &&
+        !e.target.closest('.chapter-modal-box') && !e.target.closest('.search-bar')) {
+        document.querySelectorAll('.dropdown-menu').forEach(function(p) { p.classList.remove('show'); });
+        var sr = document.getElementById('searchResult');
+        if (sr) sr.classList.remove('active');
+    }
+    if (e.target.classList.contains('chapter-modal-overlay')) closeChapterModal();
+};
+</script>
+</body>
+</html>

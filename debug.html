@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Debug - Theo Dõi</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #0f0; }
+        h2 { color: #ff0; }
+        .box { background: #222; padding: 15px; border-radius: 8px; margin: 10px 0; border: 1px solid #333; }
+        .ok  { color: #0f0; }
+        .err { color: #f44; }
+        .warn { color: #ff0; }
+        button { background: #333; color: #0f0; border: 1px solid #0f0; padding: 8px 18px; cursor: pointer; border-radius: 4px; margin: 5px; }
+        button:hover { background: #0f0; color: #000; }
+        pre { white-space: pre-wrap; word-break: break-all; font-size: 13px; }
+        input { background: #333; color: #0f0; border: 1px solid #555; padding: 6px 10px; border-radius: 4px; width: 300px; }
+    </style>
+</head>
+<body>
+<h2>🔧 Debug Tính Năng Theo Dõi</h2>
+
+<div class="box">
+    <h3>1. Thông tin đăng nhập hiện tại (localStorage)</h3>
+    <pre id="userInfo">Đang kiểm tra...</pre>
+</div>
+
+<div class="box">
+    <h3>2. Danh sách theo dõi (localStorage)</h3>
+    <pre id="followInfo">Đang kiểm tra...</pre>
+</div>
+
+<div class="box">
+    <h3>3. Test API - Kiểm tra kết nối backend</h3>
+    <button onclick="testPing()">Ping Backend</button>
+    <pre id="pingResult">Chưa test</pre>
+</div>
+
+<div class="box">
+    <h3>4. Test API - Toggle Theo Dõi (Comic ID = 5)</h3>
+    <input type="number" id="testComicId" value="5" placeholder="Comic ID">
+    <button onclick="testFollow()">Test Follow</button>
+    <pre id="followResult">Chưa test</pre>
+</div>
+
+<div class="box">
+    <h3>5. Test Đăng nhập lại (lấy token mới)</h3>
+    <input type="text" id="testUser" placeholder="Username" value="anhdatdz" style="margin-bottom:5px;"><br>
+    <input type="password" id="testPass" placeholder="Password" value=""><br>
+    <button onclick="testLogin()">Đăng nhập & lấy token mới</button>
+    <pre id="loginResult">Chưa test</pre>
+</div>
+
+<div class="box">
+    <h3>6. Xóa dữ liệu test</h3>
+    <button onclick="clearAll()" style="border-color:#f44;color:#f44;">Xóa toàn bộ localStorage</button>
+</div>
+
+<script>
+const API = 'https://truyen-backend.onrender.com/api';
+
+// 1. Hiển thị user info
+function showUserInfo() {
+    try {
+        const user = JSON.parse(localStorage.getItem('currentUser'));
+        if (!user) {
+            document.getElementById('userInfo').innerHTML = '<span class="err">❌ Chưa đăng nhập (không có currentUser trong localStorage)</span>';
+            return;
+        }
+        document.getElementById('userInfo').innerHTML = `<span class="ok">✅ Đã đăng nhập:</span>
+  id       : ${user.id}
+  username : ${user.username}
+  role     : ${user.role}
+  token    : ${user.token ? user.token.substring(0,20) + '...' : '<span class="err">KHÔNG CÓ TOKEN!</span>'}`;
+    } catch(e) {
+        document.getElementById('userInfo').innerHTML = `<span class="err">Lỗi: ${e.message}</span>`;
+    }
+}
+
+// 2. Hiển thị follows
+function showFollowInfo() {
+    try {
+        const user = JSON.parse(localStorage.getItem('currentUser'));
+        if (!user) { document.getElementById('followInfo').innerHTML = '<span class="warn">Chưa đăng nhập</span>'; return; }
+        const follows = JSON.parse(localStorage.getItem('myFollows_' + user.id)) || [];
+        if (follows.length === 0) {
+            document.getElementById('followInfo').innerHTML = '<span class="warn">⚠️ Chưa theo dõi truyện nào</span>';
+        } else {
+            document.getElementById('followInfo').innerHTML = `<span class="ok">✅ Đang theo dõi ${follows.length} truyện:</span>\n` +
+                follows.map(f => `  - [${f.id}] ${f.title}`).join('\n');
+        }
+    } catch(e) {
+        document.getElementById('followInfo').innerHTML = `<span class="err">Lỗi: ${e.message}</span>`;
+    }
+}
+
+// 3. Test ping
+async function testPing() {
+    const el = document.getElementById('pingResult');
+    el.innerHTML = 'Đang kiểm tra...';
+    try {
+        const res = await fetch(`${API}/comics?limit=1`, { signal: AbortSignal.timeout(3000) });
+        const data = await res.json();
+        el.innerHTML = `<span class="ok">✅ Backend online! Status: ${res.status}</span>\nResponse: ${JSON.stringify(data).substring(0, 200)}`;
+    } catch(e) {
+        el.innerHTML = `<span class="err">❌ Backend offline! Lỗi: ${e.message}</span>`;
+    }
+}
+
+// 4. Test follow
+async function testFollow() {
+    const el = document.getElementById('followResult');
+    const comicId = document.getElementById('testComicId').value;
+    el.innerHTML = 'Đang gọi API...';
+
+    const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    if (!user || !user.token) {
+        el.innerHTML = '<span class="err">❌ Chưa đăng nhập hoặc không có token! Hãy đăng nhập lại ở bước 5.</span>';
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API}/comics/${comicId}/follow`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${user.token}`
+            }
+        });
+        const data = await res.json();
+
+        if (res.status === 200 && data.success) {
+            el.innerHTML = `<span class="ok">✅ Follow API hoạt động!\nStatus: ${res.status}\nKết quả: ${JSON.stringify(data, null, 2)}</span>`;
+        } else if (res.status === 401) {
+            el.innerHTML = `<span class="err">❌ Token không hợp lệ (401)!\nToken hiện tại: ${user.token.substring(0,20)}...\nHãy đăng nhập lại ở bước 5.\n\nResponse: ${JSON.stringify(data)}</span>`;
+        } else if (res.status === 403) {
+            el.innerHTML = `<span class="err">❌ Không có quyền (403)!\nResponse: ${JSON.stringify(data)}</span>`;
+        } else if (res.status === 500) {
+            el.innerHTML = `<span class="err">❌ Lỗi server (500)! Có thể bảng follows chưa tạo.\nResponse: ${JSON.stringify(data)}</span>`;
+        } else {
+            el.innerHTML = `<span class="warn">⚠️ Status: ${res.status}\nResponse: ${JSON.stringify(data, null, 2)}</span>`;
+        }
+    } catch(e) {
+        el.innerHTML = `<span class="err">❌ Không kết nối được backend: ${e.message}</span>`;
+    }
+}
+
+// 5. Test login
+async function testLogin() {
+    const el = document.getElementById('loginResult');
+    const identifier = document.getElementById('testUser').value;
+    const password   = document.getElementById('testPass').value;
+    if (!password) { el.innerHTML = '<span class="warn">Nhập password trước</span>'; return; }
+
+    el.innerHTML = 'Đang đăng nhập...';
+    try {
+        const res = await fetch(`${API}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+            // Lưu token mới vào localStorage
+            localStorage.setItem('currentUser', JSON.stringify({
+                id: data.data.id,
+                username: data.data.username,
+                email: data.data.email,
+                role: data.data.role,
+                token: data.data.token
+            }));
+            el.innerHTML = `<span class="ok">✅ Đăng nhập thành công!\nToken mới: ${data.data.token.substring(0,20)}...\nRole: ${data.data.role}\n\nToken đã được lưu vào localStorage. Thử Test Follow ở bước 4!</span>`;
+            showUserInfo();
+        } else {
+            el.innerHTML = `<span class="err">❌ Đăng nhập thất bại: ${data.message}</span>`;
+        }
+    } catch(e) {
+        el.innerHTML = `<span class="err">❌ Lỗi: ${e.message}</span>`;
+    }
+}
+
+// 6. Clear all
+function clearAll() {
+    if (confirm('Xóa toàn bộ localStorage?')) {
+        localStorage.clear();
+        location.reload();
+    }
+}
+
+// Chạy khi load
+showUserInfo();
+showFollowInfo();
+</script>
+</body>
+</html>

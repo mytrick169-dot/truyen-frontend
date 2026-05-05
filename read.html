@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đọc Truyện - TruyenHayPhaiDoc</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #1a1a1a; color: #ddd; }
+
+        .read-nav-bar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 60px;
+            background: #2b2b2b; border-bottom: 1px solid #333;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .read-title { font-size: 16px; font-weight: 700; color: white; display: flex; align-items: center; gap: 15px; }
+        .read-title a { color: white; text-decoration: none; }
+        .read-title a:hover { color: var(--primary-red); }
+
+        .read-search { position: relative; width: 250px; }
+        .read-search input { width: 100%; padding: 8px 15px; border-radius: 20px; border:1px solid #555; outline:none; background:#444; color:white; font-size: 13px; transition:0.3s; }
+        .read-search input::placeholder { color: #aaa; }
+        .read-search input:focus { background: #fff; color: #333; border-color: var(--primary-red); }
+
+        .search-dropdown {
+            position: absolute; top: 45px; left: 0; width: 350px; background: white;
+            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            max-height: 400px; overflow-y: auto; display: none; z-index: 1001; border: 1px solid #eee;
+        }
+        .search-dropdown.active { display: block; }
+        .search-item { padding: 10px; display: flex; gap:10px; cursor: pointer; border-bottom: 1px solid #eee; }
+        .search-item:hover { background: #f5f5f5; }
+        .search-item img { width: 40px; height: 55px; object-fit: cover; border-radius:4px; }
+        .search-item h4 { color: #333; font-size:14px; margin:0 0 4px 0; }
+        .search-item span { color: #888; font-size:12px; }
+
+        .read-controls { display: flex; gap: 10px; align-items: center; }
+        .btn-nav { background: #444; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight:bold; }
+        .btn-nav:hover { background: var(--primary-red); }
+        .chapter-select { background: #444; color: white; border: 1px solid #555; padding: 8px; border-radius: 4px; outline: none; cursor: pointer; font-weight:bold; }
+
+        .read-container { max-width: 800px; margin: 80px auto 40px; background: #111; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .page-image { width: 100%; display: block; margin: 0; padding: 0; min-height: 400px; }
+
+        .bottom-nav { text-align: center; padding: 40px 0; background: #1a1a1a; border-top: 1px solid #333; margin-top: 20px; }
+        .btn-big { padding: 12px 30px; font-size: 16px; font-weight: bold; margin: 0 10px; border-radius: 30px; border: none; cursor: pointer; transition: 0.2s; }
+        .btn-prev { background: #444; color: white; }
+        .btn-next { background: var(--primary-red); color: white; }
+        .btn-prev:hover { background: #666; }
+        .btn-next:hover { background: #b0151b; }
+
+        .read-comment-section { max-width: 800px; margin: 0 auto 50px; background: white; padding: 25px; border-radius: 8px; color: #333; }
+        .comment-item { display:flex; gap:12px; margin-bottom:18px; }
+        .comment-avatar { width:38px; height:38px; background:#eee; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:bold; color:#888; }
+        .comment-body h5 { font-size:14px; margin:0 0 3px 0; }
+        .comment-body p { font-size:14px; color:#555; margin:0; }
+        .comment-body small { font-size:11px; color:#bbb; }
+    </style>
+</head>
+<body>
+
+    <div class="read-nav-bar">
+        <div class="read-title">
+            <a href="index.html" title="Trang chủ"><i class="fas fa-home"></i></a>
+            <span style="color: #666;">/</span>
+            <a href="#" id="comic-link-name">Loading...</a>
+            <span style="color: #666;">/</span>
+            <span id="chap-name-display" style="color: var(--primary-red);">Chương 1</span>
+
+            <div class="read-search" style="margin-left: 20px;">
+                <input type="text" id="searchInput" placeholder="Tìm kiếm truyện..." oninput="handleSearch()" onkeydown="handleSearchKeydown(event)">
+                <div class="search-dropdown" id="searchResult"></div>
+            </div>
+        </div>
+
+        <div class="read-controls">
+            <button class="btn-nav" onclick="changeChapter(-1)"><i class="fas fa-chevron-left"></i> TRƯỚC</button>
+            <select class="chapter-select" id="chapter-select" onchange="goToChapter(this.value)"></select>
+            <button class="btn-nav" onclick="changeChapter(1)">SAU <i class="fas fa-chevron-right"></i></button>
+        </div>
+
+        <div>
+            <button class="btn-nav" onclick="toggleLight()" title="Bật/Tắt đèn"><i class="fas fa-lightbulb"></i></button>
+        </div>
+    </div>
+
+    <div class="read-container" id="pages-container">
+        <div style="padding:60px; text-align:center; color:#666;">
+            <i class="fas fa-spinner fa-spin fa-3x"></i><br><br>Đang tải nội dung chương...
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="btn-big btn-prev" onclick="changeChapter(-1)"><i class="fas fa-arrow-left"></i> Chương Trước</button>
+        <button class="btn-big btn-next" onclick="changeChapter(1)">Chương Sau <i class="fas fa-arrow-right"></i></button>
+    </div>
+
+    <!-- BÌNH LUẬN -->
+    <div class="read-comment-section">
+        <h3 style="border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:20px;">
+            <i class="fas fa-comments"></i> Bình luận chương này
+        </h3>
+        <textarea id="commentInput" style="width:100%;height:80px;padding:10px;border-radius:5px;border:1px solid #ddd;outline:none;resize:none;" placeholder="Bạn nghĩ gì về chương này?"></textarea>
+        <button onclick="submitComment()" style="float:right;margin-top:10px;background:#333;color:white;border:none;padding:8px 20px;border-radius:5px;font-weight:bold;cursor:pointer;">Gửi bình luận</button>
+        <div style="clear:both; margin-top:20px;" id="commentList"></div>
+    </div>
+
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const storyId = parseInt(params.get('id')) || 1;
+        let currentChap = parseInt(params.get('chap')) || 1;
+        let story = null;
+        let chapterList = []; // Danh sách chương thực từ API
+
+        const _token = () => { try { return JSON.parse(localStorage.getItem('currentUser'))?.token || ''; } catch { return ''; } };
+        const _headers = () => ({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token() });
+
+        window.onload = async function () {
+            await App.init();
+
+            // Lấy thông tin truyện
+            story = await App.getComic(storyId);
+            if (!story) story = comicsData.find(c => c.id == storyId) || comicsData[0];
+
+            document.title = `Đọc ${story.title} - Chương ${currentChap}`;
+            document.getElementById('comic-link-name').innerText = story.title;
+            document.getElementById('comic-link-name').href = `detail.html?id=${story.id}`;
+            document.getElementById('chap-name-display').innerText = `Chương ${currentChap}`;
+
+            // Lấy danh sách chương thực từ API
+            await fetchChapterList();
+
+            // Tải nội dung trang ảnh
+            await loadChapterPages();
+
+            // Tải bình luận
+            const comments = await App.getComments(storyId);
+            renderComments(comments);
+        };
+
+        // ================= LẤY DANH SÁCH CHƯƠNG TỪ API =================
+        async function fetchChapterList() {
+            try {
+                const res = await fetch(`https://truyen-backend.onrender.com/api/comics/${storyId}/chapters`, { headers: _headers() });
+                const r = await res.json();
+                if (r.success && r.data && r.data.length > 0) {
+                    // Sắp xếp giảm dần theo chapter_number
+                    chapterList = r.data.sort((a, b) => b.chapter_number - a.chapter_number);
+                }
+            } catch (e) {
+                console.warn('Không lấy được chapter list từ API:', e.message);
+            }
+            // Fallback: nếu API không có thì tạo danh sách từ latest_chapter
+            if (chapterList.length === 0) {
+                const max = story.latest_chapter || story.chapter || 5;
+                chapterList = Array.from({ length: max }, (_, i) => ({ chapter_number: max - i }));
+            }
+            buildChapterSelect();
+        }
+
+        // ================= BUILD DROPDOWN CHƯƠNG =================
+        function buildChapterSelect() {
+            const select = document.getElementById('chapter-select');
+            select.innerHTML = '';
+            chapterList.forEach(ch => {
+                const option = document.createElement('option');
+                option.value = ch.chapter_number;
+                option.text = `Chương ${ch.chapter_number}`;
+                if (ch.chapter_number === currentChap) option.selected = true;
+                select.appendChild(option);
+            });
+        }
+
+        // ================= TẢI NỘI DUNG TRANG ẢNH =================
+        async function loadChapterPages() {
+            const container = document.getElementById('pages-container');
+            container.innerHTML = `<div style="padding:60px;text-align:center;color:#666;"><i class="fas fa-spinner fa-spin fa-3x"></i><br><br>Đang tải ảnh chương ${currentChap}...</div>`;
+
+            let pages = [];
+
+            // Gọi API lấy ảnh chương thật
+            try {
+                const res = await fetch(`https://truyen-backend.onrender.com/api/comics/${storyId}/chapters/${currentChap}/images`, { headers: _headers() });
+                const result = await res.json();
+                if (result.success && result.data && result.data.length > 0) {
+                    // Ảnh từ server — thêm base URL phía trước
+                    pages = result.data.map((url, i) => ({
+                        pageNum: i + 1,
+                        imageUrl: url.startsWith('http') ? url : `https://truyen-backend.onrender.com${url}`
+                    }));
+                }
+            } catch (e) {
+                console.warn('Không lấy được ảnh từ API, dùng placeholder:', e.message);
+            }
+
+            // Fallback: dùng ảnh placeholder nếu chưa có ảnh thật
+            if (pages.length === 0) {
+                const pagesPerChap = story.pagesPerChapter || 15;
+                const chapterContent = generateChapterContent(story.id, currentChap, pagesPerChap);
+                pages = chapterContent;
+            }
+
+            container.innerHTML = pages.map(page =>
+                `<img src="${page.imageUrl}" class="page-image" loading="lazy"
+                      onerror="this.src='https://placehold.co/800x1200/1a1a1a/666?text=Trang+${page.pageNum}'">`
+            ).join('');
+        }
+
+        // ================= ĐIỀU HƯỚNG CHƯƠNG =================
+        function changeChapter(delta) {
+            // Lấy vị trí hiện tại trong danh sách
+            const nums = chapterList.map(c => c.chapter_number).sort((a,b) => a - b);
+            const idx = nums.indexOf(currentChap);
+            const nextIdx = idx + delta;
+            if (nextIdx < 0 || nextIdx >= nums.length) {
+                alert('Bạn đã ở giới hạn chương!');
+                return;
+            }
+            goToChapter(nums[nextIdx]);
+        }
+
+        function goToChapter(chapNum) {
+            chapNum = parseInt(chapNum);
+            Auth.saveHistory(storyId, chapNum);
+            window.location.href = `read.html?id=${storyId}&chap=${chapNum}`;
+        }
+
+        // ================= BÌNH LUẬN =================
+        function renderComments(comments) {
+            const container = document.getElementById('commentList');
+            if (!comments || comments.length === 0) {
+                container.innerHTML = `<div style="text-align:center;color:#999;padding:20px;">Chưa có bình luận nào cho chương này.</div>`;
+                return;
+            }
+            container.innerHTML = comments.map(c => `
+                <div class="comment-item">
+                    <div class="comment-avatar">${(c.username || 'A').charAt(0).toUpperCase()}</div>
+                    <div class="comment-body">
+                        <h5>${c.username || 'Ẩn danh'}</h5>
+                        <p>${c.content}</p>
+                        <small>${c.createdAt ? new Date(c.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}</small>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function submitComment() {
+            const input = document.getElementById('commentInput');
+            const content = input.value.trim();
+            if (!content) { alert('Nhập nội dung bình luận!'); return; }
+            let user = null;
+            try { user = Auth.get(); } catch(e) {}
+            if (!user) { if (confirm('Bạn cần đăng nhập để bình luận. Đến trang đăng nhập?')) location.href = 'login.html'; return; }
+            try {
+                const res = await fetch(`https://truyen-backend.onrender.com/api/comics/${storyId}/comments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + user.token },
+                    body: JSON.stringify({ content })
+                });
+                const result = await res.json();
+                if (result && result.success) {
+                    const container = document.getElementById('commentList');
+                    const div = document.createElement('div');
+                    div.className = 'comment-item';
+                    div.innerHTML = `<div class="comment-avatar">${user.username.charAt(0).toUpperCase()}</div>
+                        <div class="comment-body"><h5>${user.username}</h5><p>${content}</p><small>Vừa xong</small></div>`;
+                    container.prepend(div);
+                    input.value = '';
+                } else { alert(result.message || 'Gửi thất bại'); }
+            } catch(e) { alert('Lỗi kết nối!'); }
+        }
+
+        // ================= TÌM KIẾM =================
+        function handleComicClick(id) {
+            let history = JSON.parse(localStorage.getItem('readHistoryObj')) || [];
+            if (!history.find(h => h.id == id)) {
+                history.unshift({ id: id, chapter: 1 });
+                localStorage.setItem('readHistoryObj', JSON.stringify(history.slice(0, 10)));
+            }
+            location.href = `detail.html?id=${id}`;
+        }
+
+        function _rmAccents(str) {
+            if (!str) return '';
+            return str.normalize('NFD').replace(/[̀-ͯ]/g,'')
+                      .replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+        }
+        var _searchFocusIdx = -1;
+
+        function handleSearch() {
+            const raw = document.getElementById('searchInput').value.trim();
+            const resultBox = document.getElementById('searchResult');
+            _searchFocusIdx = -1;
+            if (!raw) { resultBox.classList.remove('active'); resultBox.innerHTML=''; return; }
+            const kw = _rmAccents(raw);
+            const src = (typeof comicsData !== 'undefined') ? comicsData : [];
+            let results = src.filter(c => _rmAccents(c.title).indexOf(kw) !== -1);
+            results.sort((a,b) => _rmAccents(a.title).indexOf(kw) - _rmAccents(b.title).indexOf(kw));
+            results = results.slice(0, 6);
+            resultBox.innerHTML = results.length === 0
+                ? `<div class="search-item" style="color:#999;justify-content:center;">Không tìm thấy "${raw}"</div>`
+                : results.map((c,i) => `
+                    <div class="search-item search-item-nav" id="si-${i}" onclick="handleComicClick(${c.id})">
+                        <img src="${c.image||'https://placehold.co/40x55'}" onerror=\"this.src=\\'https://placehold.co/40x55\\'\" style="width:40px;height:55px;object-fit:cover;border-radius:5px;">
+                        <div>
+                            <h4>${c.title}</h4>
+                            <span>Ch.${c.chapter||c.latest_chapter||'?'} • ${c.category||''}</span>
+                        </div>
+                    </div>`).join('');
+            resultBox.classList.add('active');
+        }
+
+        function handleSearchKeydown(e) {
+            const box = document.getElementById('searchResult');
+            const items = box.querySelectorAll('.search-item-nav');
+            if (!items.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); _searchFocusIdx = Math.min(_searchFocusIdx+1, items.length-1); _hlSearch(items); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); _searchFocusIdx = Math.max(_searchFocusIdx-1, 0); _hlSearch(items); }
+            else if (e.key === 'Enter') { e.preventDefault(); const t = _searchFocusIdx>=0?items[_searchFocusIdx]:items[0]; if(t)t.click(); }
+            else if (e.key === 'Escape') { box.classList.remove('active'); box.innerHTML=''; document.getElementById('searchInput').blur(); }
+        }
+        function _hlSearch(items) {
+            items.forEach((el,i) => { el.style.background=i===_searchFocusIdx?'#fff0f0':''; el.style.borderLeft=i===_searchFocusIdx?'3px solid #d92027':'3px solid transparent'; });
+            if(_searchFocusIdx>=0) items[_searchFocusIdx].scrollIntoView({block:'nearest'});
+        }
+
+        window.onclick = function (e) {
+            if (!e.target.closest('.read-search')) {
+                document.getElementById('searchResult').classList.remove('active');
+            }
+        }
+
+        // ================= BẬT/TẮT ĐÈN =================
+        let isLight = false;
+        function toggleLight() {
+            isLight = !isLight;
+            document.body.style.backgroundColor = isLight ? '#f0f2f5' : '#1a1a1a';
+            document.getElementById('pages-container').style.backgroundColor = isLight ? '#fff' : '#111';
+            document.querySelector('.read-nav-bar').style.backgroundColor = isLight ? '#fff' : '#2b2b2b';
+            document.querySelector('.read-nav-bar').style.borderBottom = isLight ? '1px solid #ddd' : '1px solid #333';
+        }
+    </script>
+</body>
+</html>

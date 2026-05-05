@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - TruyenHayPhaiDoc</title>
+    <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; display: flex; min-height: 100vh; }
+
+        /* SIDEBAR */
+        .sidebar { width: 240px; background: #1e2139; min-height: 100vh; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; }
+        .sidebar-header { padding: 22px 20px; font-size: 18px; font-weight: 900; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; gap: 12px; }
+        .sidebar-header i { color: #e63946; font-size: 22px; }
+        .sidebar .menu { padding: 12px 0; flex: 1; }
+        .menu-item { padding: 13px 24px; color: #a0a3b1; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all .2s; border-left: 3px solid transparent; }
+        .menu-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+        .menu-item.active { color: #fff; background: rgba(230,57,70,0.15); border-left-color: #e63946; }
+        .menu-item i { width: 18px; text-align: center; font-size: 15px; }
+        .sidebar-logout { padding: 12px; border-top: 1px solid rgba(255,255,255,0.07); }
+        .btn-logout { width: 100%; padding: 11px; background: rgba(230,57,70,0.15); color: #e63946; border: 1px solid rgba(230,57,70,0.3); border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all .2s; }
+        .btn-logout:hover { background: #e63946; color: #fff; }
+
+        /* MAIN */
+        .main-content { margin-left: 240px; flex: 1; display: flex; flex-direction: column; }
+        .top-header { background: #fff; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .top-header h3 { font-size: 17px; font-weight: 900; color: #181c32; letter-spacing: 0.5px; }
+        .admin-info { display: flex; align-items: center; gap: 12px; }
+        .admin-avatar { width: 36px; height: 36px; border-radius: 50%; background: #e63946; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; cursor: pointer; }
+        .body-scroll { padding: 28px; overflow-y: auto; }
+
+        /* TABS */
+        .tab-section { display: none; }
+        .tab-section.active { display: block; }
+
+        /* CARDS STAT */
+        .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; margin-bottom: 24px; }
+        .stat-card { background: #fff; border-radius: 12px; padding: 22px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .stat-icon { width: 54px; height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .si-red { background: #fff0f1; color: #e63946; }
+        .si-blue { background: #eff6ff; color: #3b82f6; }
+        .si-purple { background: #f5f0ff; color: #8b5cf6; }
+        .si-green { background: #f0fdf4; color: #22c55e; }
+        .stat-info h2 { font-size: 26px; font-weight: 900; color: #181c32; }
+        .stat-info p { font-size: 12px; color: #888; font-weight: 600; text-transform: uppercase; margin-top: 3px; }
+
+        /* PANEL */
+        .panel { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .panel-title { font-size: 15px; font-weight: 800; color: #181c32; display: flex; align-items: center; gap: 8px; }
+        .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+        /* TABLE */
+        .tbl-wrap { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+        .tbl-toolbar { padding: 16px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f0f0f0; }
+        .tbl-search { flex: 1; max-width: 380px; display: flex; align-items: center; gap: 8px; background: #f8f9fa; border: 1px solid #eee; border-radius: 8px; padding: 9px 14px; }
+        .tbl-search input { border: none; background: none; outline: none; font-size: 14px; flex: 1; }
+        .tbl-search i { color: #aaa; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 12px 16px; font-size: 11px; font-weight: 800; color: #888; text-transform: uppercase; letter-spacing: 0.5px; background: #f8f9fa; text-align: left; border-bottom: 1px solid #eee; }
+        td { padding: 14px 16px; font-size: 14px; color: #333; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafafa; }
+        .thumb { width: 46px; height: 62px; object-fit: cover; border-radius: 6px; }
+
+        /* BADGES */
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-green { background: #f0fdf4; color: #22c55e; }
+        .badge-red { background: #fff0f1; color: #e63946; }
+        .badge-blue { background: #eff6ff; color: #3b82f6; }
+        .badge-gray { background: #f4f4f5; color: #888; }
+        .badge-yellow { background: #fffbeb; color: #f59e0b; }
+
+        /* BUTTONS */
+        .btn { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+        .btn-primary { background: #e63946; color: #fff; }
+        .btn-primary:hover { background: #c62828; }
+        .btn-outline { background: #fff; color: #333; border: 1px solid #ddd; }
+        .btn-outline:hover { border-color: #e63946; color: #e63946; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; border: none; transition: all .15s; }
+        .btn-edit { background: rgba(59,130,246,0.1); color: #3b82f6; }
+        .btn-edit:hover { background: #3b82f6; color: #fff; }
+        .btn-del { background: rgba(230,57,70,0.1); color: #e63946; }
+        .btn-del:hover { background: #e63946; color: #fff; }
+        .btn-ban { background: rgba(245,158,11,0.1); color: #f59e0b; }
+        .btn-ban:hover { background: #f59e0b; color: #fff; }
+        .btn-unban { background: rgba(34,197,94,0.1); color: #22c55e; }
+        .btn-unban:hover { background: #22c55e; color: #fff; }
+        .btn-view { background: rgba(139,92,246,0.1); color: #8b5cf6; }
+        .btn-view:hover { background: #8b5cf6; color: #fff; }
+
+        /* PAGINATION */
+        .pag { display: flex; gap: 6px; justify-content: center; padding: 16px; }
+        .pag-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #eee; background: #fff; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #555; }
+        .pag-btn:hover, .pag-btn.active { background: #e63946; color: #fff; border-color: #e63946; }
+        .pag-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* MODAL */
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; align-items: center; justify-content: center; }
+        .modal-bg.open { display: flex; }
+        .modal-box { background: #fff; border-radius: 14px; width: 540px; max-width: 95vw; max-height: 85vh; overflow-y: auto; padding: 28px; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .modal-box.wide { width: 700px; }
+        .modal-title { font-size: 17px; font-weight: 900; color: #181c32; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+        .modal-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; border: none; background: #f4f4f5; color: #888; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .modal-close:hover { background: #e63946; color: #fff; }
+        .form-group { margin-bottom: 14px; }
+        .form-label { font-size: 11px; font-weight: 800; color: #777; text-transform: uppercase; margin-bottom: 6px; display: block; }
+        .form-control { width: 100%; padding: 10px 14px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; outline: none; transition: border-color .15s; font-family: inherit; }
+        .form-control:focus { border-color: #e63946; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .img-preview { width: 80px; height: 110px; object-fit: cover; border-radius: 8px; margin-top: 8px; display: none; border: 2px solid #e0e0e0; }
+
+        /* USER PROFILE MODAL */
+        .profile-section { margin-bottom: 20px; }
+        .profile-section-title { font-size: 13px; font-weight: 800; color: #888; text-transform: uppercase; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #f0f0f0; }
+        .mini-list { max-height: 200px; overflow-y: auto; }
+        .mini-item { padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #444; display: flex; justify-content: space-between; }
+        .mini-item:last-child { border: none; }
+
+        /* BAN DROPDOWN */
+        .ban-menu { position: relative; display: inline-block; }
+        .ban-dropdown { display: none; position: absolute; right: 0; top: 38px; background: #fff; border: 1px solid #eee; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 200; min-width: 170px; }
+        .ban-dropdown.open { display: block; }
+        .ban-opt { padding: 10px 16px; font-size: 13px; color: #333; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background .1s; }
+        .ban-opt:hover { background: #fff0f1; color: #e63946; }
+        .ban-opt.danger { color: #e63946; border-top: 1px solid #f5f5f5; font-weight: 700; }
+
+        /* TOAST */
+        #toast { position: fixed; bottom: 28px; right: 28px; background: #181c32; color: #fff; padding: 14px 22px; border-radius: 10px; font-size: 14px; font-weight: 600; z-index: 9999; display: none; max-width: 320px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        #toast.success { background: #22c55e; }
+        #toast.error { background: #e63946; }
+
+        /* LOADING */
+        .loading { padding: 50px; text-align: center; color: #aaa; font-size: 15px; }
+        .empty { padding: 50px; text-align: center; color: #bbb; font-size: 14px; }
+
+        /* SECTION HEADER */
+        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .section-title { font-size: 20px; font-weight: 900; color: #181c32; }
+
+        /* RATING BOARD */
+        .rating-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+        .rating-item:last-child { border: none; }
+        .rating-rank { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; flex-shrink: 0; }
+        .rank-1 { background: #ffd700; color: #333; }
+        .rank-2 { background: #c0c0c0; color: #333; }
+        .rank-3 { background: #cd7f32; color: #fff; }
+        .rank-n { background: #f4f4f5; color: #888; }
+        .rating-thumb { width: 40px; height: 54px; object-fit: cover; border-radius: 6px; }
+        .rating-score { font-size: 18px; font-weight: 900; color: #e63946; }
+        .stars { color: #f59e0b; font-size: 11px; }
+    </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+    <div class="sidebar-header">
+        <i class="fas fa-biohazard"></i> SYSTEM PRO
+    </div>
+    <div class="menu">
+        <div class="menu-item active" onclick="switchTab('dashboard',this)"><i class="fas fa-chart-pie"></i> Bảng điều khiển</div>
+        <div class="menu-item" onclick="switchTab('comics',this)"><i class="fas fa-swatchbook"></i> Quản lý Kho Truyện</div>
+        <div class="menu-item" onclick="switchTab('users',this)"><i class="fas fa-users-cog"></i> Quản lý Thành viên</div>
+    </div>
+    <div class="sidebar-logout">
+        <button class="btn-logout" onclick="localStorage.removeItem('currentUser');location.href='login.html'">
+            <i class="fas fa-power-off"></i> Đăng xuất hệ thống
+        </button>
+    </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main-content">
+    <header class="top-header">
+        <h3><i class="fas fa-database" style="color:#e63946;margin-right:8px;"></i>TRUNG TÂM KIỂM SOÁT DỮ LIỆU</h3>
+        <div class="admin-info">
+            <span id="adminNameDisplay" style="font-weight:700;color:#333;font-size:14px;">Admin</span>
+            <div class="admin-avatar" id="adminAvatarDisplay" title="Về trang chủ" onclick="window.open('index.html','_blank')">A</div>
+        </div>
+    </header>
+
+    <div class="body-scroll">
+
+        <!-- ===== DASHBOARD TAB ===== -->
+        <div id="tab-dashboard" class="tab-section active">
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-icon si-red"><i class="fas fa-book-open"></i></div>
+                    <div class="stat-info"><h2 id="st-comics">-</h2><p>Tổng truyện</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon si-blue"><i class="fas fa-eye"></i></div>
+                    <div class="stat-info"><h2 id="st-views">-</h2><p>Tổng lượt xem</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon si-purple"><i class="fas fa-users"></i></div>
+                    <div class="stat-info"><h2 id="st-users">-</h2><p>Thành viên</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon si-green"><i class="fas fa-comments"></i></div>
+                    <div class="stat-info"><h2 id="st-comments">-</h2><p>Bình luận</p></div>
+                </div>
+            </div>
+
+            <div class="chart-row">
+                <div class="panel">
+                    <div class="panel-head"><div class="panel-title"><i class="fas fa-eye" style="color:#e63946;"></i> Lượt xem theo truyện (Top 10)</div></div>
+                    <canvas id="viewsChart" height="160"></canvas>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><div class="panel-title"><i class="fas fa-dharmachakra" style="color:#8b5cf6;"></i> Cấu trúc thể loại</div></div>
+                    <canvas id="genreChart" height="160"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-row">
+                <div class="panel" style="grid-column:1/-1;">
+                    <div class="panel-head">
+                        <div class="panel-title"><i class="fas fa-heart" style="color:#e63946;"></i> Top truyện được theo dõi nhiều nhất</div>
+                        <button class="btn btn-outline btn-sm" onclick="loadTopFollowed()"><i class="fas fa-sync"></i> Làm mới</button>
+                    </div>
+                    <div id="followBoard"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== COMICS TAB ===== -->
+        <div id="tab-comics" class="tab-section">
+            <div class="section-header">
+                <div class="section-title"><i class="fas fa-swatchbook" style="color:#e63946;margin-right:8px;"></i>Quản lý Kho Truyện</div>
+                <button class="btn btn-primary" onclick="openModal('modalAddComic')"><i class="fas fa-plus"></i> Thêm truyện mới</button>
+            </div>
+            <div class="tbl-wrap">
+                <div class="tbl-toolbar">
+                    <div class="tbl-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="comicSearch" placeholder="Tìm tên truyện, thể loại..." oninput="filterComics()">
+                    </div>
+                    <button class="btn btn-outline btn-sm" onclick="loadComics()"><i class="fas fa-sync"></i> Làm mới</button>
+                    <span id="comicCount" style="font-size:13px;color:#888;margin-left:auto;"></span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>MÃ ID</th>
+                            <th>ẢNH BÌA</th>
+                            <th>THÔNG TIN TRUYỆN</th>
+                            <th>CHƯƠNG MỚI</th>
+                            <th>TRẠNG THÁI</th>
+                            <th style="text-align:right;">HÀNH ĐỘNG</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comicTbody">
+                        <tr><td colspan="6" class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>
+                    </tbody>
+                </table>
+                <div class="pag" id="comicPag"></div>
+            </div>
+        </div>
+
+        <!-- ===== USERS TAB ===== -->
+        <div id="tab-users" class="tab-section">
+            <div class="section-header">
+                <div class="section-title"><i class="fas fa-users-cog" style="color:#e63946;margin-right:8px;"></i>Quản lý Thành viên</div>
+                <span id="userCount" style="font-size:13px;color:#888;"></span>
+            </div>
+            <div class="tbl-wrap">
+                <div class="tbl-toolbar">
+                    <div class="tbl-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="userSearch" placeholder="Tìm tên, email..." oninput="filterUsers()">
+                    </div>
+                    <button class="btn btn-outline btn-sm" onclick="loadUsers()"><i class="fas fa-sync"></i> Làm mới</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>MÃ ID</th>
+                            <th>TÀI KHOẢN</th>
+                            <th>EMAIL</th>
+                            <th>TRẠNG THÁI</th>
+                            <th>THỐNG KÊ</th>
+                            <th style="text-align:right;">HÀNH ĐỘNG</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTbody">
+                        <tr><td colspan="6" class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>
+                    </tbody>
+                </table>
+                <div class="pag" id="userPag"></div>
+            </div>
+        </div>
+
+    </div><!-- /body-scroll -->
+</div><!-- /main-content -->
+
+<!-- ===== MODAL THÊM TRUYỆN ===== -->
+<div class="modal-bg" id="modalAddComic">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal('modalAddComic')"><i class="fas fa-times"></i></button>
+        <div class="modal-title"><i class="fas fa-plus-circle" style="color:#e63946;"></i> Thêm truyện mới</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Tên truyện *</label>
+                <input type="text" class="form-control" id="add-title" placeholder="Nhập tên truyện...">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tác giả</label>
+                <input type="text" class="form-control" id="add-author" placeholder="Tên tác giả...">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Thể loại</label>
+                <select class="form-control" id="add-category">
+                    <option>Manga</option><option>Manhua</option><option>Manhwa</option>
+                    <option>Action</option><option>Ngôn tình</option><option>Kiếm hiệp</option>
+                    <option>Tiên hiệp</option><option>Trinh thám</option><option>Xuyên không</option><option>Học đường</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Trạng thái</label>
+                <select class="form-control" id="add-status">
+                    <option>Đang tiến hành</option><option>Đã hoàn thành</option><option>Tạm dừng</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Ảnh bìa</label>
+            <!-- Tabs chọn cách upload -->
+            <div style="display:flex;gap:0;margin-bottom:8px;border-radius:8px;overflow:hidden;border:1.5px solid #e0e0e0;">
+                <button type="button" id="add-tab-url" onclick="switchImageTab('add','url')"
+                    style="flex:1;padding:8px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#e63946;color:#fff;transition:all .15s;">
+                    <i class="fas fa-link"></i> Dán URL
+                </button>
+                <button type="button" id="add-tab-file" onclick="switchImageTab('add','file')"
+                    style="flex:1;padding:8px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#f4f4f5;color:#555;transition:all .15s;">
+                    <i class="fas fa-upload"></i> Tải từ máy
+                </button>
+            </div>
+            <!-- Panel URL -->
+            <div id="add-panel-url">
+                <input type="text" class="form-control" id="add-image" placeholder="https://example.com/anh-bia.jpg" oninput="previewImg(this,'add-preview')">
+            </div>
+            <!-- Panel File -->
+            <div id="add-panel-file" style="display:none;">
+                <div onclick="document.getElementById('add-file-input').click()"
+                    style="border:2px dashed #e63946;border-radius:8px;padding:16px;text-align:center;cursor:pointer;background:#fff8f8;transition:background .15s;"
+                    onmouseover="this.style.background='#fff0f0'" onmouseout="this.style.background='#fff8f8'">
+                    <i class="fas fa-cloud-upload-alt" style="font-size:24px;color:#e63946;margin-bottom:6px;display:block;"></i>
+                    <div style="font-size:13px;font-weight:700;color:#e63946;">Click để chọn ảnh</div>
+                    <div style="font-size:11px;color:#aaa;margin-top:3px;" id="add-file-name">JPG, PNG, WEBP — tối đa 5MB</div>
+                </div>
+                <input type="file" id="add-file-input" accept="image/*" style="display:none" onchange="handleImageFileSelect(this,'add')">
+            </div>
+            <!-- Preview chung -->
+            <div style="margin-top:8px;display:flex;align-items:center;gap:10px;" id="add-preview-wrap" style="display:none">
+                <img id="add-preview" class="img-preview" style="display:none;width:80px;height:110px;object-fit:cover;border-radius:8px;border:2px solid #e0e0e0;">
+                <div id="add-preview-info" style="font-size:12px;color:#888;"></div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Mô tả</label>
+            <textarea class="form-control" id="add-desc" rows="3" placeholder="Nội dung mô tả truyện..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+            <button class="btn btn-outline" onclick="closeModal('modalAddComic')">Hủy</button>
+            <button class="btn btn-primary" onclick="submitAddComic()"><i class="fas fa-save"></i> Lưu truyện</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL SỬA TRUYỆN ===== -->
+<div class="modal-bg" id="modalEditComic">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal('modalEditComic')"><i class="fas fa-times"></i></button>
+        <div class="modal-title"><i class="fas fa-edit" style="color:#3b82f6;"></i> Sửa thông tin truyện</div>
+        <input type="hidden" id="edit-id">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Tên truyện *</label>
+                <input type="text" class="form-control" id="edit-title">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tác giả</label>
+                <input type="text" class="form-control" id="edit-author">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Thể loại</label>
+                <select class="form-control" id="edit-category">
+                    <option>Manga</option><option>Manhua</option><option>Manhwa</option>
+                    <option>Action</option><option>Ngôn tình</option><option>Kiếm hiệp</option>
+                    <option>Tiên hiệp</option><option>Trinh thám</option><option>Xuyên không</option><option>Học đường</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Trạng thái</label>
+                <select class="form-control" id="edit-status">
+                    <option>Đang tiến hành</option><option>Đã hoàn thành</option><option>Tạm dừng</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Ảnh bìa</label>
+            <!-- Tabs -->
+            <div style="display:flex;gap:0;margin-bottom:8px;border-radius:8px;overflow:hidden;border:1.5px solid #e0e0e0;">
+                <button type="button" id="edit-tab-url" onclick="switchImageTab('edit','url')"
+                    style="flex:1;padding:8px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#e63946;color:#fff;transition:all .15s;">
+                    <i class="fas fa-link"></i> Dán URL
+                </button>
+                <button type="button" id="edit-tab-file" onclick="switchImageTab('edit','file')"
+                    style="flex:1;padding:8px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#f4f4f5;color:#555;transition:all .15s;">
+                    <i class="fas fa-upload"></i> Tải từ máy
+                </button>
+            </div>
+            <!-- Panel URL -->
+            <div id="edit-panel-url">
+                <input type="text" class="form-control" id="edit-image" oninput="previewImg(this,'edit-preview')">
+            </div>
+            <!-- Panel File -->
+            <div id="edit-panel-file" style="display:none;">
+                <div onclick="document.getElementById('edit-file-input').click()"
+                    style="border:2px dashed #3b82f6;border-radius:8px;padding:16px;text-align:center;cursor:pointer;background:#f0f7ff;transition:background .15s;"
+                    onmouseover="this.style.background='#e0efff'" onmouseout="this.style.background='#f0f7ff'">
+                    <i class="fas fa-cloud-upload-alt" style="font-size:24px;color:#3b82f6;margin-bottom:6px;display:block;"></i>
+                    <div style="font-size:13px;font-weight:700;color:#3b82f6;">Click để chọn ảnh</div>
+                    <div style="font-size:11px;color:#aaa;margin-top:3px;" id="edit-file-name">JPG, PNG, WEBP — tối đa 5MB</div>
+                </div>
+                <input type="file" id="edit-file-input" accept="image/*" style="display:none" onchange="handleImageFileSelect(this,'edit')">
+            </div>
+            <!-- Preview chung -->
+            <div style="margin-top:8px;display:flex;align-items:center;gap:10px;">
+                <img id="edit-preview" class="img-preview" style="width:80px;height:110px;object-fit:cover;border-radius:8px;border:2px solid #e0e0e0;">
+                <div id="edit-preview-info" style="font-size:12px;color:#888;"></div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Mô tả</label>
+            <textarea class="form-control" id="edit-desc" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Lượt xem</label>
+                <input type="number" class="form-control" id="edit-views" placeholder="0" min="0">
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:24px;">
+                <input type="checkbox" id="edit-hot" style="width:18px;height:18px;cursor:pointer;accent-color:#e63946;">
+                <label for="edit-hot" style="font-size:14px;font-weight:700;color:#e63946;cursor:pointer;">🔥 Đánh dấu HOT</label>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+            <button class="btn btn-outline" onclick="closeModal('modalEditComic')">Hủy</button>
+            <button class="btn btn-primary" onclick="submitEditComic()"><i class="fas fa-save"></i> Cập nhật</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL THÊM CHƯƠNG ===== -->
+<div class="modal-bg" id="modalAddChapter">
+    <div class="modal-box" style="max-width:560px;">
+        <button class="modal-close" onclick="closeModal('modalAddChapter')"><i class="fas fa-times"></i></button>
+        <div class="modal-title"><i class="fas fa-plus" style="color:#22c55e;"></i> Thêm chương mới</div>
+        <div id="addChapterComicName" style="font-size:14px;color:#888;margin-bottom:12px;"></div>
+        <input type="hidden" id="addChapterComicId">
+
+        <div class="form-group">
+            <label class="form-label">Số chương *</label>
+            <input type="number" class="form-control" id="addChapterNum" placeholder="VD: 101" min="1">
+        </div>
+
+        <!-- Tab chọn kiểu nhập ảnh -->
+        <div style="display:flex;gap:0;margin-bottom:14px;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;">
+            <button id="chapTabFile" onclick="switchChapTab('file')"
+                style="flex:1;padding:9px;border:none;background:#22c55e;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">
+                <i class="fas fa-upload"></i> Upload ảnh từ máy
+            </button>
+            <button id="chapTabUrl" onclick="switchChapTab('url')"
+                style="flex:1;padding:9px;border:none;background:#f8f9fa;color:#555;font-weight:700;font-size:13px;cursor:pointer;">
+                <i class="fas fa-link"></i> Dán link ảnh
+            </button>
+        </div>
+
+        <!-- Panel upload file -->
+        <div id="chapPanelFile">
+            <input type="file" id="chapFileInput" accept="image/*" multiple style="display:none" onchange="previewChapFiles(this)">
+            <div onclick="document.getElementById('chapFileInput').click()"
+                style="border:2px dashed #22c55e;border-radius:10px;padding:20px;text-align:center;cursor:pointer;background:#f0fdf4;">
+                <i class="fas fa-images" style="font-size:28px;color:#22c55e;"></i>
+                <p style="margin:8px 0 0;font-size:13px;color:#555;">Nhấn để chọn nhiều ảnh (JPG/PNG, tối đa 100 ảnh)</p>
+            </div>
+            <div id="chapFilePreviewGrid" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:180px;overflow-y:auto;"></div>
+            <div id="chapFileCount" style="font-size:12px;color:#888;margin-top:4px;"></div>
+        </div>
+
+        <!-- Panel link ảnh -->
+        <div id="chapPanelUrl" style="display:none;">
+            <textarea class="form-control" id="addChapterContent" rows="5"
+                placeholder="Mỗi dòng 1 link ảnh, VD:&#10;https://cdn.example.com/page1.jpg&#10;https://cdn.example.com/page2.jpg"></textarea>
+            <div style="font-size:12px;color:#aaa;margin-top:4px;">Nhập mỗi link 1 dòng. Thứ tự link = thứ tự trang truyện.</div>
+        </div>
+
+        <!-- Progress bar upload -->
+        <div id="chapUploadProgress" style="display:none;margin-top:12px;">
+            <div style="font-size:13px;color:#555;margin-bottom:6px;" id="chapProgressLabel">Đang upload...</div>
+            <div style="height:8px;background:#e0e0e0;border-radius:4px;overflow:hidden;">
+                <div id="chapProgressBar" style="height:100%;background:#22c55e;width:0%;transition:width 0.3s;"></div>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+            <button class="btn btn-outline" onclick="closeModal('modalAddChapter')">Hủy</button>
+            <button class="btn btn-primary" id="btnAddChapter" onclick="submitAddChapter()" style="background:#22c55e;border-color:#22c55e;">
+                <i class="fas fa-save"></i> Thêm chương
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ===== MODAL UPLOAD ẢNH BÌA ===== -->
+<div class="modal-bg" id="modalCover">
+    <div class="modal-box" style="max-width:480px;">
+        <button class="modal-close" onclick="closeModal('modalCover')"><i class="fas fa-times"></i></button>
+        <div class="modal-title"><i class="fas fa-image" style="color:#3b82f6;"></i> Đổi ảnh bìa truyện</div>
+        <input type="hidden" id="coverComicId">
+        <div id="coverComicName" style="font-size:14px;color:#888;margin-bottom:16px;"></div>
+
+        <!-- Tab chọn -->
+        <div style="display:flex;gap:0;margin-bottom:14px;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;">
+            <button id="coverTabFile" onclick="switchCoverTab('file')"
+                style="flex:1;padding:9px;border:none;background:#e63946;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">
+                <i class="fas fa-upload"></i> Upload file
+            </button>
+            <button id="coverTabUrl" onclick="switchCoverTab('url')"
+                style="flex:1;padding:9px;border:none;background:#f8f9fa;color:#555;font-weight:700;font-size:13px;cursor:pointer;">
+                <i class="fas fa-link"></i> Dán link URL
+            </button>
+        </div>
+
+        <!-- Upload file -->
+        <div id="coverPanelFile">
+            <input type="file" id="coverFileInput" accept="image/*" style="display:none" onchange="previewCoverFile(this)">
+            <div onclick="document.getElementById('coverFileInput').click()"
+                style="border:2px dashed #e0e0e0;border-radius:10px;padding:24px;text-align:center;cursor:pointer;background:#fafafa;">
+                <i class="fas fa-cloud-upload-alt" style="font-size:28px;color:#bbb;"></i>
+                <p style="margin:8px 0 0;font-size:13px;color:#888;">Nhấn để chọn ảnh JPG/PNG/WEBP (≤ 5MB)</p>
+            </div>
+            <img id="coverFilePreview" style="display:none;width:120px;height:160px;object-fit:cover;border-radius:8px;margin:12px auto;display:block;">
+        </div>
+
+        <!-- Link URL -->
+        <div id="coverPanelUrl" style="display:none;">
+            <input type="text" class="form-control" id="coverUrlInput" placeholder="https://example.com/anh-bia.jpg"
+                oninput="document.getElementById('coverUrlPreview').src=this.value">
+            <img id="coverUrlPreview" style="width:120px;height:160px;object-fit:cover;border-radius:8px;margin:12px auto;display:block;background:#f4f4f5;" onerror="this.src='https://placehold.co/120x160'">
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+            <button class="btn btn-outline" onclick="closeModal('modalCover')">Hủy</button>
+            <button class="btn btn-primary" id="btnSaveCover" onclick="saveCover()"><i class="fas fa-save"></i> Lưu ảnh bìa</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL HỒ SƠ THÀNH VIÊN ===== -->
+<div class="modal-bg" id="modalUserProfile">
+    <div class="modal-box wide">
+        <button class="modal-close" onclick="closeModal('modalUserProfile')"><i class="fas fa-times"></i></button>
+        <div class="modal-title"><i class="fas fa-id-card" style="color:#8b5cf6;"></i> Hồ sơ thành viên</div>
+        <div id="userProfileContent"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
+    </div>
+</div>
+
+<!-- ===== MODAL BAN ===== -->
+<div class="modal-bg" id="modalBan">
+    <div class="modal-box" style="max-width:400px;">
+        <button class="modal-close" onclick="closeModal('modalBan')"><i class="fas fa-times"></i></button>
+        <div class="modal-title"><i class="fas fa-gavel" style="color:#f59e0b;"></i> Chặn tài khoản</div>
+        <div id="banTargetInfo" style="font-size:14px;color:#555;margin-bottom:16px;"></div>
+        <input type="hidden" id="banUserId">
+        <input type="hidden" id="banUsername">
+        <div class="form-group">
+            <label class="form-label">Thời gian chặn</label>
+            <select class="form-control" id="banDuration">
+                <option value="7">1 tuần (7 ngày)</option>
+                <option value="30">1 tháng (30 ngày)</option>
+                <option value="90">3 tháng (90 ngày)</option>
+                <option value="365">1 năm (365 ngày)</option>
+                <option value="0">Vĩnh viễn</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Lý do chặn</label>
+            <input type="text" class="form-control" id="banReason" placeholder="Lý do vi phạm...">
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+            <button class="btn btn-outline" onclick="closeModal('modalBan')">Hủy</button>
+            <button class="btn" style="background:#f59e0b;color:#fff;" onclick="submitBan()"><i class="fas fa-gavel"></i> Xác nhận chặn</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = 'https://truyen-backend.onrender.com/api';
+const getToken = () => JSON.parse(localStorage.getItem('currentUser') || '{}')?.token || '';
+const authHeader = () => ({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() });
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = async function() {
+    const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+    if (!user.token || user.role !== 'admin') {
+        alert('Bạn không có quyền truy cập trang admin!');
+        location.href = 'login.html';
+        return;
+    }
+    document.getElementById('adminNameDisplay').textContent = 'Admin: ' + user.username;
+    document.getElementById('adminAvatarDisplay').textContent = user.username[0].toUpperCase();
+
+    await Promise.all([loadDashboard(), loadComics(), loadUsers()]);
+    initCharts();
+};
+
+// ============================================================
+// TAB SWITCH
+// ============================================================
+function switchTab(name, el) {
+    document.querySelectorAll('.tab-section').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    el.classList.add('active');
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+// Lưu instance chart để destroy khi re-render
+var _viewsChartInst = null, _genreChartInst = null;
+
+async function loadDashboard() {
+    // Gọi /api/admin/stats để lấy tất cả số liệu thật
+    try {
+        const r = await fetch(`${API}/admin/stats`, { headers: authHeader() });
+        const d = await r.json();
+        if (d.success) {
+            const s = d.data;
+            document.getElementById('st-comics').textContent   = s.totalComics   || 0;
+            document.getElementById('st-users').textContent    = s.totalUsers    || 0;
+            document.getElementById('st-comments').textContent = s.totalComments || 0;
+            // Lượt xem tổng thật từ DB
+            const tv = parseInt(s.totalViews || 0);
+            document.getElementById('st-views').textContent = tv >= 1e6
+                ? (tv/1e6).toFixed(1)+'M'
+                : tv >= 1e3 ? (tv/1e3).toFixed(0)+'K' : tv;
+        }
+    } catch {}
+
+    // Load charts từ danh sách comics thật
+    try {
+        const r1 = await fetch(`${API}/comics`, { headers: authHeader() });
+        const d1 = await r1.json();
+        if (d1.success) initChartsReal(d1.data);
+    } catch {}
+
+    await loadTopFollowed();
+}
+
+async function loadTopFollowed() {
+    const box = document.getElementById('followBoard');
+    box.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i></div>';
+    try {
+        const r = await fetch(`${API}/comics/top-followed?limit=10`, { headers: authHeader() });
+        const d = await r.json();
+        const list = (d.success && d.data?.length) ? d.data : [];
+        if (!list.length) { box.innerHTML = '<div class="empty">Chưa có dữ liệu theo dõi</div>'; return; }
+        const maxFollow = parseInt(list[0]?.follow_count || 0);
+        box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
+            ${list.map((c, i) => {
+                const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n';
+                const follows = parseInt(c.follow_count || 0);  // ← đúng field từ API
+                const views = parseInt(c.views||0);
+                const viewsStr = views >= 1e6 ? (views/1e6).toFixed(1)+'M' : views >= 1e3 ? (views/1e3).toFixed(0)+'K' : views;
+                const pct = maxFollow > 0 ? Math.round(follows/maxFollow*100) : 0;
+                return `<div class="rating-item" style="background:#fafafa;border-radius:10px;padding:10px 12px;border:none;">
+                    <div class="rating-rank ${rankClass}">${i+1}</div>
+                    <img src="${c.image||'https://placehold.co/40x54'}" class="rating-thumb" onerror="this.src='https://placehold.co/40x54'">
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-weight:700;font-size:13px;color:#181c32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.title}</div>
+                        <div style="font-size:11px;color:#888;margin:2px 0;">${c.category||'--'} • 👁 ${viewsStr}</div>
+                        <div style="height:5px;background:#eee;border-radius:3px;margin-top:4px;">
+                            <div style="height:100%;width:${pct}%;background:#e63946;border-radius:3px;transition:width .4s;"></div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;margin-left:8px;">
+                        <div style="font-size:15px;font-weight:900;color:#e63946;">${follows.toLocaleString('vi-VN')}</div>
+                        <div style="font-size:10px;color:#aaa;">theo dõi</div>
+                    </div>
+                </div>`;
+            }).join('')}
+        </div>`;
+    } catch(e) { box.innerHTML = '<div class="empty">Lỗi tải dữ liệu</div>'; }
+}
+
+function initChartsReal(comics) {
+    // ── Biểu đồ lượt xem top 10 truyện (số liệu thật) ──
+    const top10 = [...comics].sort((a,b) => (parseInt(b.views)||0)-(parseInt(a.views)||0)).slice(0,10);
+    const labels = top10.map(c => c.title.length > 12 ? c.title.slice(0,12)+'…' : c.title);
+    const viewData = top10.map(c => parseInt(c.views)||0);
+
+    if (_viewsChartInst) _viewsChartInst.destroy();
+    _viewsChartInst = new Chart(document.getElementById('viewsChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Lượt xem', data: viewData,
+            backgroundColor: ['#e63946','#f87171','#fb923c','#fbbf24','#a3e635','#34d399','#38bdf8','#818cf8','#c084fc','#f472b6'],
+            borderRadius: 6, barPercentage: 0.65 }] },
+        options: { indexAxis:'y', plugins:{legend:{display:false}},
+            scales:{ x:{beginAtZero:true, grid:{borderDash:[4,4],color:'#f0f0f0'},
+                ticks:{callback:v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v}},
+            y:{grid:{display:false}} } }
+    });
+
+    // ── Biểu đồ cấu trúc thể loại (số liệu thật) ──
+    const catMap = {};
+    comics.forEach(c => {
+        const cat = c.category || 'Khác';
+        catMap[cat] = (catMap[cat]||0) + 1;
+    });
+    const catLabels = Object.keys(catMap);
+    const catData   = Object.values(catMap);
+    const palette   = ['#e63946','#3b82f6','#f59e0b','#22c55e','#8b5cf6','#ec4899','#14b8a6','#f97316','#64748b','#a855f7'];
+
+    if (_genreChartInst) _genreChartInst.destroy();
+    _genreChartInst = new Chart(document.getElementById('genreChart').getContext('2d'), {
+        type: 'doughnut',
+        data: { labels: catLabels, datasets:[{ data: catData,
+            backgroundColor: catLabels.map((_,i)=>palette[i%palette.length]),
+            borderWidth:2, borderColor:'#fff' }] },
+        options: { plugins:{ legend:{ position:'right', labels:{font:{size:12}} } }, cutout:'60%' }
+    });
+}
+
+function initCharts() { /* không dùng số liệu ảo nữa — initChartsReal được gọi từ loadDashboard */ }
+
+// ============================================================
+// COMICS MANAGEMENT
+// ============================================================
+let allComics = [], filteredComics = [], comicPage = 1;
+const PER_PAGE_COMIC = 10;
+
+async function loadComics() {
+    document.getElementById('comicTbody').innerHTML = '<tr><td colspan="6" class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải...</td></tr>';
+    try {
+        const r = await fetch(`${API}/comics`, { headers: authHeader() });
+        const d = await r.json();
+        if (d.success) {
+            allComics = d.data;
+            filteredComics = [...allComics];
+            comicPage = 1;
+            document.getElementById('comicCount').textContent = `Tổng: ${allComics.length} truyện`;
+            renderComicTable();
+        }
+    } catch { showToast('Lỗi tải danh sách truyện!', 'error'); }
+}
+
+function filterComics() {
+    const kw = document.getElementById('comicSearch').value.trim().toLowerCase();
+    filteredComics = kw ? allComics.filter(c => c.title.toLowerCase().includes(kw) || (c.category||'').toLowerCase().includes(kw)) : [...allComics];
+    comicPage = 1;
+    renderComicTable();
+}
+
+function renderComicTable() {
+    const tbody = document.getElementById('comicTbody');
+    const start = (comicPage-1)*PER_PAGE_COMIC, end = start+PER_PAGE_COMIC;
+    const page = filteredComics.slice(start, end);
+
+    if (!page.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty"><i class="fas fa-inbox fa-2x"></i><br><br>Không có truyện nào.</td></tr>';
+        document.getElementById('comicPag').innerHTML = '';
+        return;
+    }
+
+    tbody.innerHTML = page.map(c => {
+        const img = c.image || 'https://placehold.co/46x62';
+        const chap = c.latest_chapter || 0;
+        const chapDisplay = chap > 0 ? `Ch. ${chap}` : 'Chưa có';
+        const views = parseInt(c.views||0) >= 1e6 ? (parseInt(c.views)/1e6).toFixed(1)+'M' : parseInt(c.views||0) >= 1e3 ? (parseInt(c.views)/1e3).toFixed(0)+'K' : (c.views||0);
+        const statusBadge = c.status === 'Đã hoàn thành' ? 'badge-green' : 'badge-blue';
+        return `<tr>
+            <td style="font-weight:900;color:#e63946;">#${c.id}</td>
+            <td><img src="${c.image || 'https://placehold.co/46x62'}" class="thumb" onerror="this.src='https://placehold.co/46x62'"></td>
+            <td>
+                <div style="font-weight:800;font-size:14px;color:#181c32;">${c.title}</div>
+                <div style="font-size:12px;color:#888;margin-top:4px;">
+                    <span style="background:#f4f4f5;padding:2px 8px;border-radius:4px;">${c.category||'--'}</span>
+                    &nbsp;👁 ${views}
+                </div>
+            </td>
+            <td><span class="badge ${chap > 0 ? 'badge-yellow' : 'badge-gray'}">${chapDisplay}</span></td>
+            <td><span class="badge ${statusBadge}">${c.status||'--'}</span></td>
+            <td style="text-align:right;">
+                <div style="display:flex;gap:6px;justify-content:flex-end;">
+                    <button class="btn-icon btn-view" title="Thêm chương" onclick="openAddChapter(${c.id},'${escHtml(c.title)}',${chap})"><i class="fas fa-plus"></i></button>
+                    <button class="btn-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6;" title="Đổi ảnh bìa" onclick="openCoverModal(${c.id},'${escHtml(c.title)}')"><i class="fas fa-image"></i></button>
+                    <button class="btn-icon btn-edit" title="Sửa thông tin" onclick="openEditComic(${c.id})"><i class="fas fa-edit"></i></button>
+                    <button class="btn-icon btn-del" title="Xóa truyện" onclick="deleteComic(${c.id},'${escHtml(c.title)}')"><i class="fas fa-trash"></i></button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+
+    renderPag('comicPag', Math.ceil(filteredComics.length/PER_PAGE_COMIC), comicPage, p => { comicPage=p; renderComicTable(); });
+}
+
+// ADD COMIC
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function submitAddComic() {
+    const title = document.getElementById('add-title').value.trim();
+    if (!title) { showToast('Vui lòng nhập tên truyện!', 'error'); return; }
+    try {
+        // Bước 1: Tạo truyện trước bằng JSON
+        const imageUrl = document.getElementById('add-image')?.value.trim() || '';
+        const r = await fetch(`${API}/admin/comics`, {
+            method: 'POST',
+            headers: authHeader(),
+            body: JSON.stringify({
+                title,
+                author: document.getElementById('add-author').value.trim(),
+                category: document.getElementById('add-category').value,
+                status: document.getElementById('add-status').value,
+                image: imageUrl,
+                description: document.getElementById('add-desc').value.trim()
+            })
+        });
+        const d = await r.json();
+        if (!d.success) { showToast('❌ ' + (d.message||'Lỗi!'), 'error'); return; }
+
+        const newId = d.data?.id;
+
+        // Bước 2: Nếu admin chọn file ảnh → upload cover ngay sau khi tạo
+        const fileInput = document.getElementById('add-file-input');
+        if (newId && fileInput && fileInput.files[0]) {
+            const fd = new FormData();
+            fd.append('cover', fileInput.files[0]);
+            try {
+                const rc = await fetch(`${API}/admin/comics/${newId}/cover`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + getToken() },
+                    body: fd
+                });
+                const dc = await rc.json();
+                if (!dc.success) showToast('⚠️ Truyện đã tạo nhưng upload ảnh thất bại: ' + dc.message, 'error');
+            } catch { showToast('⚠️ Truyện đã tạo nhưng upload ảnh lỗi mạng', 'error'); }
+        }
+
+        showToast('✅ Đã thêm truyện: ' + title, 'success');
+        closeModal('modalAddComic');
+        // Reset file input
+        if (fileInput) fileInput.value = '';
+        document.getElementById('add-file-name').textContent = 'JPG, PNG, WEBP — tối đa 5MB';
+        await loadComics();
+        await loadDashboard();
+    } catch { showToast('Lỗi kết nối server!', 'error'); }
+}
+
+// EDIT COMIC
+function openEditComic(id) {
+    const c = allComics.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-title').value = c.title || '';
+    document.getElementById('edit-author').value = c.author || '';
+    document.getElementById('edit-desc').value = c.description || '';
+    document.getElementById('edit-image').value = c.image || '';
+    const editPrev = document.getElementById('edit-preview');
+    if (c.image) { editPrev.src = c.image; editPrev.style.display = 'block'; } else { editPrev.style.display = 'none'; }
+    // Set select values
+    ['edit-category','edit-status'].forEach(sid => {
+        const el = document.getElementById(sid);
+        const val = sid === 'edit-category' ? c.category : c.status;
+        [...el.options].forEach(o => o.selected = o.value === val);
+    });
+    document.getElementById('edit-views').value = c.views || 0;
+    document.getElementById('edit-hot').checked = c.is_hot == 1;
+    openModal('modalEditComic');
+}
+
+async function submitEditComic() {
+    const id = document.getElementById('edit-id').value;
+    const title = document.getElementById('edit-title').value.trim();
+    if (!title) { showToast('Vui lòng nhập tên truyện!', 'error'); return; }
+    try {
+        // Kiểm tra có file ảnh mới không
+        const fileInput = document.getElementById('edit-file-input');
+        const hasNewFile = fileInput && fileInput.files[0];
+
+        // Bước 1: Update thông tin truyện
+        const r = await fetch(`${API}/admin/comics/${id}`, {
+            method: 'PUT',
+            headers: authHeader(),
+            body: JSON.stringify({
+                title,
+                author: document.getElementById('edit-author').value.trim(),
+                category: document.getElementById('edit-category').value,
+                status: document.getElementById('edit-status').value,
+                image: hasNewFile ? undefined : document.getElementById('edit-image').value.trim(),
+                description: document.getElementById('edit-desc').value.trim(),
+                views: parseInt(document.getElementById('edit-views').value) || 0,
+                is_hot: document.getElementById('edit-hot').checked ? 1 : 0
+            })
+        });
+        const d = await r.json();
+        if (!d.success) { showToast('❌ ' + (d.message||'Lỗi!'), 'error'); return; }
+
+        // Bước 2: Nếu có file ảnh mới → upload cover
+        if (hasNewFile) {
+            const fd = new FormData();
+            fd.append('cover', fileInput.files[0]);
+            try {
+                const rc = await fetch(`${API}/admin/comics/${id}/cover`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + getToken() },
+                    body: fd
+                });
+                const dc = await rc.json();
+                if (dc.success) {
+                    showToast('✅ Đã cập nhật truyện + ảnh bìa!', 'success');
+                } else {
+                    showToast('⚠️ Thông tin đã lưu nhưng upload ảnh thất bại: ' + dc.message, 'error');
+                }
+            } catch { showToast('⚠️ Thông tin đã lưu nhưng upload ảnh lỗi mạng', 'error'); }
+        } else {
+            showToast('✅ Đã cập nhật truyện!', 'success');
+        }
+
+        closeModal('modalEditComic');
+        // Reset file input
+        if (fileInput) fileInput.value = '';
+        document.getElementById('edit-file-name').textContent = 'JPG, PNG, WEBP — tối đa 5MB';
+        document.getElementById('edit-preview-info').textContent = '';
+        await loadComics();
+    } catch { showToast('Lỗi kết nối server!', 'error'); }
+}
+
+// DELETE COMIC
+async function deleteComic(id, title) {
+    if (!confirm(`⚠️ Xóa truyện "${title}"?\nThao tác này sẽ xóa toàn bộ chương, bình luận, đánh giá liên quan!`)) return;
+    try {
+        const r = await fetch(`${API}/admin/comics/${id}`, { method: 'DELETE', headers: authHeader() });
+        const d = await r.json();
+        if (d.success) {
+            showToast(`🗑️ Đã xóa: ${title}`, 'success');
+            await loadComics();
+            await loadDashboard();
+        } else { showToast('❌ ' + d.message, 'error'); }
+    } catch { showToast('Lỗi kết nối server!', 'error'); }
+}
+
+// ADD CHAPTER
+var _chapTab = 'file';
+
+function switchChapTab(mode) {
+    _chapTab = mode;
+    document.getElementById('chapPanelFile').style.display = mode === 'file' ? '' : 'none';
+    document.getElementById('chapPanelUrl').style.display  = mode === 'url'  ? '' : 'none';
+    document.getElementById('chapTabFile').style.background = mode === 'file' ? '#22c55e' : '#f8f9fa';
+    document.getElementById('chapTabFile').style.color      = mode === 'file' ? '#fff'    : '#555';
+    document.getElementById('chapTabUrl').style.background  = mode === 'url'  ? '#22c55e' : '#f8f9fa';
+    document.getElementById('chapTabUrl').style.color       = mode === 'url'  ? '#fff'    : '#555';
+}
+
+function previewChapFiles(input) {
+    const files = Array.from(input.files);
+    const grid = document.getElementById('chapFilePreviewGrid');
+    const cnt  = document.getElementById('chapFileCount');
+    grid.innerHTML = files.slice(0,20).map(f =>
+        `<img src="${URL.createObjectURL(f)}" style="width:54px;height:72px;object-fit:cover;border-radius:4px;border:1px solid #e0e0e0;">`
+    ).join('') + (files.length > 20 ? `<div style="width:54px;height:72px;background:#f4f4f5;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#888;">+${files.length-20}</div>` : '');
+    cnt.textContent = `Đã chọn: ${files.length} ảnh`;
+}
+
+function openAddChapter(comicId, title, lastChap) {
+    document.getElementById('addChapterComicId').value = comicId;
+    // lastChap có thể là '?' khi truyện mới chưa có chương
+    const lastNum = parseInt(lastChap) || 0;
+    const nextNum = lastNum + 1;
+    document.getElementById('addChapterComicName').innerHTML = `<b>${title}</b> — Chương mới nhất: <span class="badge badge-yellow">${lastNum > 0 ? 'Ch.'+lastNum : 'Chưa có chương'}</span>`;
+    document.getElementById('addChapterNum').value = nextNum;
+    document.getElementById('addChapterContent').value = '';
+    document.getElementById('chapFileInput').value = '';
+    document.getElementById('chapFilePreviewGrid').innerHTML = '';
+    document.getElementById('chapFileCount').textContent = '';
+    document.getElementById('chapUploadProgress').style.display = 'none';
+    switchChapTab('file');
+    openModal('modalAddChapter');
+}
+
+async function submitAddChapter() {
+    const comicId = document.getElementById('addChapterComicId').value;
+    const num = document.getElementById('addChapterNum').value;
+    if (!num) { showToast('Nhập số chương!', 'error'); return; }
+    const btn = document.getElementById('btnAddChapter');
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+
+    try {
+        if (_chapTab === 'file') {
+            // Upload ảnh từ máy tính
+            const files = document.getElementById('chapFileInput').files;
+            if (files.length === 0) {
+                // Không có ảnh: tạo chương trống
+                const r = await fetch(`${API}/admin/comics/${comicId}/chapters`, {
+                    method: 'POST', headers: authHeader(),
+                    body: JSON.stringify({ chapterNumber: parseInt(num), content: '[]' })
+                });
+                const d = await r.json();
+                if (!d.success) throw new Error(d.message);
+            } else {
+                // Upload multipart
+                const prog = document.getElementById('chapUploadProgress');
+                const bar  = document.getElementById('chapProgressBar');
+                const lbl  = document.getElementById('chapProgressLabel');
+                prog.style.display = '';
+                lbl.textContent = `Đang upload ${files.length} ảnh...`;
+                bar.style.width = '30%';
+
+                const formData = new FormData();
+                Array.from(files).forEach(f => formData.append('images', f));
+                const r = await fetch(`${API}/admin/comics/${comicId}/chapters/${num}/upload`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + getToken() },
+                    body: formData
+                });
+                bar.style.width = '90%';
+                const d = await r.json();
+                bar.style.width = '100%';
+                if (!d.success) throw new Error(d.message || 'Upload thất bại');
+                lbl.textContent = `✅ Upload xong ${d.data?.totalImages||files.length} ảnh!`;
+            }
+        } else {
+            // Dùng link URL - mỗi dòng 1 link
+            const raw = document.getElementById('addChapterContent').value.trim();
+            const lines = raw ? raw.split('\n').map(l=>l.trim()).filter(Boolean) : [];
+            const content = JSON.stringify(lines);
+            const r = await fetch(`${API}/admin/comics/${comicId}/chapters`, {
+                method: 'POST', headers: authHeader(),
+                body: JSON.stringify({ chapterNumber: parseInt(num), content })
+            });
+            const d = await r.json();
+            if (!d.success) throw new Error(d.message);
+        }
+
+        showToast(`✅ Đã thêm chương ${num}!`, 'success');
+        setTimeout(() => { closeModal('modalAddChapter'); loadComics(); }, 800);
+    } catch(e) {
+        showToast('❌ ' + e.message, 'error');
+        document.getElementById('chapUploadProgress').style.display = 'none';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Thêm chương';
+    }
+}
+
+
+// ============================================================
+// COVER MANAGEMENT
+// ============================================================
+var _coverTab = 'file';
+
+function switchCoverTab(mode) {
+    _coverTab = mode;
+    document.getElementById('coverPanelFile').style.display = mode === 'file' ? '' : 'none';
+    document.getElementById('coverPanelUrl').style.display  = mode === 'url'  ? '' : 'none';
+    document.getElementById('coverTabFile').style.background = mode === 'file' ? '#e63946' : '#f8f9fa';
+    document.getElementById('coverTabFile').style.color      = mode === 'file' ? '#fff'    : '#555';
+    document.getElementById('coverTabUrl').style.background  = mode === 'url'  ? '#e63946' : '#f8f9fa';
+    document.getElementById('coverTabUrl').style.color       = mode === 'url'  ? '#fff'    : '#555';
+}
+
+function openCoverModal(comicId, title) {
+    document.getElementById('coverComicId').value = comicId;
+    document.getElementById('coverComicName').innerHTML = `Truyện: <b>${title}</b>`;
+    document.getElementById('coverFileInput').value = '';
+    document.getElementById('coverFilePreview').style.display = 'none';
+    document.getElementById('coverUrlInput').value = '';
+    document.getElementById('coverUrlPreview').src = 'https://placehold.co/120x160';
+    switchCoverTab('file');
+    openModal('modalCover');
+}
+
+function previewCoverFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const prev = document.getElementById('coverFilePreview');
+    prev.src = URL.createObjectURL(file);
+    prev.style.display = 'block';
+}
+
+async function saveCover() {
+    const comicId = document.getElementById('coverComicId').value;
+    const btn = document.getElementById('btnSaveCover');
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+
+    try {
+        if (_coverTab === 'file') {
+            const file = document.getElementById('coverFileInput').files[0];
+            if (!file) { showToast('Chọn file ảnh trước!', 'error'); return; }
+            const formData = new FormData();
+            formData.append('cover', file);
+            const r = await fetch(`${API}/admin/comics/${comicId}/cover`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + getToken() },
+                body: formData
+            });
+            const d = await r.json();
+            if (!d.success) throw new Error(d.message || 'Upload thất bại');
+            showToast('✅ Đã cập nhật ảnh bìa!', 'success');
+        } else {
+            const url = document.getElementById('coverUrlInput').value.trim();
+            if (!url) { showToast('Nhập URL ảnh trước!', 'error'); return; }
+            const r = await fetch(`${API}/admin/comics/${comicId}`, {
+                method: 'PUT',
+                headers: authHeader(),
+                body: JSON.stringify({ image: url })
+            });
+            const d = await r.json();
+            if (!d.success) throw new Error(d.message || 'Cập nhật thất bại');
+            showToast('✅ Đã cập nhật ảnh bìa!', 'success');
+        }
+        closeModal('modalCover');
+        await loadComics();
+    } catch(e) {
+        showToast('❌ ' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Lưu ảnh bìa';
+    }
+}
+
+// ============================================================
+// USERS MANAGEMENT
+// ============================================================
+let allUsers = [], filteredUsers = [], userPage = 1;
+const PER_PAGE_USER = 10;
+
+async function loadUsers() {
+    document.getElementById('userTbody').innerHTML = '<tr><td colspan="6" class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải...</td></tr>';
+    try {
+        const r = await fetch(`${API}/admin/users`, { headers: authHeader() });
+        const d = await r.json();
+        if (d.success) {
+            allUsers = d.data;
+            filteredUsers = [...allUsers];
+            userPage = 1;
+            document.getElementById('userCount').textContent = `Tổng: ${allUsers.length} thành viên`;
+            // Update dashboard stat
+            const stEl = document.getElementById('st-users');
+            if (stEl) stEl.textContent = allUsers.length;
+            renderUserTable();
+        } else {
+            document.getElementById('userTbody').innerHTML = `<tr><td colspan="6" class="empty">❌ ${d.message || 'Không tải được dữ liệu. Kiểm tra token admin!'}</td></tr>`;
+        }
+    } catch(e) {
+        document.getElementById('userTbody').innerHTML = `<tr><td colspan="6" class="empty">❌ Lỗi kết nối backend: ${e.message}</td></tr>`;
+    }
+}
+
+function filterUsers() {
+    const kw = document.getElementById('userSearch').value.trim().toLowerCase();
+    filteredUsers = kw ? allUsers.filter(u => u.username.toLowerCase().includes(kw) || u.email.toLowerCase().includes(kw)) : [...allUsers];
+    userPage = 1;
+    renderUserTable();
+}
+
+function renderUserTable() {
+    const tbody = document.getElementById('userTbody');
+    const start = (userPage-1)*PER_PAGE_USER, end = start+PER_PAGE_USER;
+    const page = filteredUsers.slice(start, end);
+
+    if (!page.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">Không có thành viên nào.</td></tr>';
+        document.getElementById('userPag').innerHTML = '';
+        return;
+    }
+
+    tbody.innerHTML = page.map(u => {
+        const banned = u.is_banned;
+        const statusBadge = banned
+            ? `<span class="badge badge-red"><i class="fas fa-ban"></i> Bị chặn${u.ban_reason ? ': '+u.ban_reason : ''}</span>`
+            : (u.role === 'admin'
+                ? `<span class="badge badge-yellow"><i class="fas fa-crown"></i> Admin</span>`
+                : `<span class="badge badge-green"><i class="fas fa-check"></i> Hoạt động</span>`);
+
+        const joinDate = u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '--';
+
+        const actionBtns = u.role !== 'admin'
+            ? (banned
+                ? `<button class="btn-icon btn-unban" title="Mở khóa" onclick="unbanUser(${u.id},'${escHtml(u.username)}')"><i class="fas fa-unlock"></i></button>`
+                : `<button class="btn-icon btn-ban" title="Chặn tài khoản" onclick="openBanModal(${u.id},'${escHtml(u.username)}')"><i class="fas fa-gavel"></i></button>`)
+            : '';
+
+        return `<tr>
+            <td style="font-weight:900;color:#e63946;">#${u.id}</td>
+            <td>
+                <div style="font-weight:800;font-size:14px;">${u.username}</div>
+                <div style="font-size:11px;color:#aaa;">Tham gia: ${joinDate}</div>
+            </td>
+            <td style="color:#666;">${u.email}</td>
+            <td>${statusBadge}</td>
+            <td>
+                <div style="font-size:12px;color:#666;display:flex;gap:10px;flex-wrap:wrap;">
+                    <span title="Bình luận"><i class="fas fa-comment" style="color:#e63946;"></i> ${u.comment_count||0}</span>
+                    <span title="Theo dõi"><i class="fas fa-heart" style="color:#f59e0b;"></i> ${u.follow_count||0}</span>
+                    <span title="Lịch sử đọc"><i class="fas fa-book-open" style="color:#3b82f6;"></i> ${u.history_count||0}</span>
+                </div>
+            </td>
+            <td style="text-align:right;">
+                <div style="display:flex;gap:6px;justify-content:flex-end;">
+                    <button class="btn-icon btn-view" title="Xem hồ sơ chi tiết" onclick="openUserProfile('${escHtml(u.username)}')"><i class="fas fa-id-card"></i></button>
+                    ${actionBtns}
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+
+    renderPag('userPag', Math.ceil(filteredUsers.length/PER_PAGE_USER), userPage, p => { userPage=p; renderUserTable(); });
+}
+
+// USER PROFILE
+async function openUserProfile(username) {
+    openModal('modalUserProfile');
+    const box = document.getElementById('userProfileContent');
+    box.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải hồ sơ...</div>';
+
+    try {
+        const [rc, rf, rh] = await Promise.all([
+            fetch(`${API}/admin/users/${username}/comments`, { headers: authHeader() }),
+            fetch(`${API}/admin/users/${username}/follows`,  { headers: authHeader() }),
+            fetch(`${API}/admin/users/${username}/history`,  { headers: authHeader() })
+        ]);
+        const [dc, df, dh] = await Promise.all([rc.json(), rf.json(), rh.json()]);
+
+        const u = allUsers.find(x => x.username === username);
+        const banned = u?.is_banned;
+
+        box.innerHTML = `
+            <div style="display:flex;align-items:center;gap:16px;padding:16px;background:#f8f9fa;border-radius:10px;margin-bottom:20px;">
+                <div style="width:56px;height:56px;border-radius:50%;background:#e63946;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;">${username[0].toUpperCase()}</div>
+                <div>
+                    <div style="font-size:18px;font-weight:900;">${username}</div>
+                    <div style="font-size:13px;color:#888;">${u?.email || '--'}</div>
+                    <div style="margin-top:4px;">${banned ? '<span class="badge badge-red">Đang bị chặn</span>' : '<span class="badge badge-green">Hoạt động</span>'}</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;">
+                    <div style="font-size:12px;color:#aaa;">Tham gia: ${u?.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '--'}</div>
+                    <div style="display:flex;gap:14px;margin-top:6px;font-size:13px;font-weight:700;">
+                        <span><i class="fas fa-comment" style="color:#e63946;"></i> ${dc.data?.length||0}</span>
+                        <span><i class="fas fa-heart" style="color:#f59e0b;"></i> ${df.data?.length||0}</span>
+                        <span><i class="fas fa-book-open" style="color:#3b82f6;"></i> ${dh.data?.length||0}</span>
+                    </div>
+                    ${!banned && u?.role !== 'admin' ? `<button class="btn" style="background:#f59e0b;color:#fff;margin-top:8px;font-size:12px;padding:6px 14px;" onclick="closeModal('modalUserProfile');openBanModal(${u.id},'${escHtml(username)}')"><i class="fas fa-gavel"></i> Chặn</button>` : ''}
+                    ${banned ? `<button class="btn btn-outline" style="margin-top:8px;font-size:12px;padding:6px 14px;" onclick="unbanUser(${u.id},'${escHtml(username)}');closeModal('modalUserProfile')"><i class="fas fa-unlock"></i> Mở khóa</button>` : ''}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div>
+                    <div class="profile-section-title"><i class="fas fa-comment"></i> Bình luận (${dc.data?.length||0})</div>
+                    <div class="mini-list">
+                        ${dc.data?.length ? dc.data.slice(0,10).map(c => `<div class="mini-item"><span style="flex:1;">${c.content}</span><span style="color:#aaa;font-size:11px;white-space:nowrap;margin-left:8px;">${c.comic_title||''}</span></div>`).join('') : '<div class="mini-item" style="color:#bbb;">Chưa có bình luận</div>'}
+                    </div>
+                </div>
+                <div>
+                    <div class="profile-section-title"><i class="fas fa-heart"></i> Theo dõi (${df.data?.length||0})</div>
+                    <div class="mini-list">
+                        ${df.data?.length ? df.data.slice(0,10).map(f => `<div class="mini-item"><span>${f.title||'#'+f.comic_id}</span></div>`).join('') : '<div class="mini-item" style="color:#bbb;">Chưa theo dõi truyện nào</div>'}
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:16px;">
+                <div class="profile-section-title"><i class="fas fa-book-open"></i> Lịch sử đọc (${dh.data?.length||0})</div>
+                <div class="mini-list">
+                    ${dh.data?.length ? dh.data.slice(0,10).map(h => `<div class="mini-item"><span style="flex:1;">${h.title||'#'+h.comic_id}</span><span style="color:#aaa;font-size:11px;">Chương ${h.chapter_read}</span></div>`).join('') : '<div class="mini-item" style="color:#bbb;">Chưa có lịch sử đọc</div>'}
+                </div>
+            </div>
+        `;
+    } catch(e) {
+        box.innerHTML = `<div class="empty">❌ Lỗi tải hồ sơ: ${e.message}</div>`;
+    }
+}
+
+// BAN/UNBAN
+function openBanModal(userId, username) {
+    document.getElementById('banUserId').value = userId;
+    document.getElementById('banUsername').value = username;
+    document.getElementById('banTargetInfo').innerHTML = `Chặn tài khoản: <strong>@${username}</strong>`;
+    document.getElementById('banReason').value = '';
+    openModal('modalBan');
+}
+
+async function submitBan() {
+    const userId = document.getElementById('banUserId').value;
+    const username = document.getElementById('banUsername').value;
+    const days = parseInt(document.getElementById('banDuration').value) || 0;
+    const reason = document.getElementById('banReason').value.trim() || 'Vi phạm nội quy';
+    try {
+        const r = await fetch(`${API}/admin/users/${username}/block`, {
+            method: 'POST',
+            headers: authHeader(),
+            body: JSON.stringify({ reason, days })
+        });
+        const d = await r.json();
+        if (d.success) {
+            showToast('✅ Đã chặn tài khoản!', 'success');
+            closeModal('modalBan');
+            await loadUsers();
+        } else { showToast('❌ ' + (d.message||'Lỗi!'), 'error'); }
+    } catch { showToast('Lỗi kết nối!', 'error'); }
+}
+
+async function unbanUser(userId, username) {
+    if (!confirm(`Mở khóa tài khoản "${username}"?`)) return;
+    try {
+        const r = await fetch(`${API}/admin/users/${username}/unblock`, {
+            method: 'POST',
+            headers: authHeader()
+        });
+        const d = await r.json();
+        if (d.success) { showToast('✅ Đã mở khóa!', 'success'); await loadUsers(); }
+        else { showToast('❌ ' + (d.message||'Lỗi!'), 'error'); }
+    } catch { showToast('Lỗi kết nối!', 'error'); }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function previewImg(input, previewId) {
+    const url = input.value.trim();
+    const img = document.getElementById(previewId);
+    if (url) { img.src = url; img.style.display = 'block'; img.onerror = function(){ this.style.display='none'; }; }
+    else { img.style.display = 'none'; }
+}
+
+// Chuyển tab URL ↔ File trong modal thêm/sửa truyện
+function switchImageTab(prefix, tab) {
+    const urlPanel  = document.getElementById(prefix + '-panel-url');
+    const filePanel = document.getElementById(prefix + '-panel-file');
+    const tabUrl    = document.getElementById(prefix + '-tab-url');
+    const tabFile   = document.getElementById(prefix + '-tab-file');
+    const accent    = prefix === 'add' ? '#e63946' : '#3b82f6';
+
+    if (tab === 'url') {
+        urlPanel.style.display  = '';
+        filePanel.style.display = 'none';
+        tabUrl.style.background  = accent;
+        tabUrl.style.color       = '#fff';
+        tabFile.style.background = '#f4f4f5';
+        tabFile.style.color      = '#555';
+    } else {
+        urlPanel.style.display  = 'none';
+        filePanel.style.display = '';
+        tabFile.style.background = accent;
+        tabFile.style.color      = '#fff';
+        tabUrl.style.background  = '#f4f4f5';
+        tabUrl.style.color       = '#555';
+    }
+}
+
+// Xử lý khi chọn file ảnh từ máy tính
+function handleImageFileSelect(input, prefix) {
+    const file = input.files[0];
+    if (!file) return;
+
+    // Kiểm tra dung lượng
+    if (file.size > 5 * 1024 * 1024) {
+        showToast('❌ Ảnh quá lớn! Tối đa 5MB.', 'error');
+        input.value = '';
+        return;
+    }
+
+    // Kiểm tra định dạng
+    const allowed = ['image/jpeg','image/jpg','image/png','image/webp','image/gif'];
+    if (!allowed.includes(file.type)) {
+        showToast('❌ Chỉ nhận JPG, PNG, WEBP, GIF!', 'error');
+        input.value = '';
+        return;
+    }
+
+    // Hiện tên file
+    const nameEl = document.getElementById(prefix + '-file-name');
+    if (nameEl) {
+        nameEl.innerHTML = '<i class="fas fa-check-circle" style="color:#22c55e;"></i> <b>' +
+            file.name + '</b> (' + (file.size / 1024).toFixed(0) + ' KB)';
+    }
+
+    // Preview ảnh ngay lập tức
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const prevImg = document.getElementById(prefix + '-preview');
+        if (prevImg) {
+            prevImg.src = e.target.result;
+            prevImg.style.display = 'block';
+        }
+        const infoEl = document.getElementById(prefix + '-preview-info');
+        if (infoEl) {
+            infoEl.innerHTML = '<div style="color:#22c55e;font-weight:700;"><i class="fas fa-check-circle"></i> Ảnh đã chọn</div>' +
+                '<div style="color:#888;margin-top:2px;">' + file.name + '</div>' +
+                '<div style="color:#aaa;">' + (file.size/1024).toFixed(0) + ' KB</div>';
+        }
+    };
+    reader.readAsDataURL(file);
+}
+
+function renderPag(containerId, totalPages, currentPage, onPageChange) {
+    const box = document.getElementById(containerId);
+    if (totalPages <= 1) { box.innerHTML = ''; return; }
+    let html = `<button class="pag-btn" onclick="(${onPageChange.toString()})(${currentPage-1})" ${currentPage<=1?'disabled':''}>‹</button>`;
+    const start = Math.max(1, currentPage-2), end = Math.min(totalPages, start+4);
+    for (let i = start; i <= end; i++) html += `<button class="pag-btn ${i===currentPage?'active':''}" onclick="(${onPageChange.toString()})(${i})">${i}</button>`;
+    html += `<button class="pag-btn" onclick="(${onPageChange.toString()})(${currentPage+1})" ${currentPage>=totalPages?'disabled':''}>›</button>`;
+    box.innerHTML = html;
+}
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = type;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3500);
+}
+
+function escHtml(s) { return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+// Close modals on bg click
+document.querySelectorAll('.modal-bg').forEach(bg => {
+    bg.addEventListener('click', e => { if (e.target === bg) closeModal(bg.id); });
+});
+</script>
+</body>
+</html>

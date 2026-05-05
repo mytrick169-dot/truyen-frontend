@@ -1,0 +1,517 @@
+/* FILE: assets/css/style.css */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
+
+:root {
+    --primary-red: #d92027;
+    --primary-yellow: #ffc107;
+    --text-color: #333;
+    --bg-color: #f0f2f5;
+    --card-radius: 8px;
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.10);
+    --shadow-md: 0 4px 15px rgba(0,0,0,0.15);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.20);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; }
+body { background-color: var(--bg-color); padding-top: 70px; }
+a { text-decoration: none; color: inherit; }
+ul { list-style: none; }
+
+/* =========================================
+   1. HEADER
+   ========================================= */
+header {
+    background: #fff; height: 70px; width: 100%;
+    display: flex; align-items: center;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    position: fixed; top: 0; z-index: 1000;
+}
+.header-inner {
+    width: 1200px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 15px; position: relative;
+}
+.logo {
+    font-size: 22px; font-weight: 900; color: var(--primary-red);
+    text-transform: uppercase; margin-right: 30px; letter-spacing: 1px;
+}
+
+/* TÌM KIẾM */
+.search-bar { flex: 1; max-width: 500px; position: relative; }
+.search-input {
+    width: 100%; padding: 9px 18px; border: 1.5px solid #e0e0e0;
+    border-radius: 25px; outline: none; background: #f5f5f5;
+    font-size: 14px; transition: 0.25s;
+}
+.search-input:focus { border-color: var(--primary-red); background: white; box-shadow: 0 0 0 3px rgba(217,32,39,0.08); }
+
+.search-dropdown {
+    position: absolute; top: 48px; left: 0; width: 100%; background: white;
+    border-radius: 12px; box-shadow: var(--shadow-lg);
+    max-height: 420px; overflow-y: auto; display: none; z-index: 1001;
+    border: 1px solid #f0f0f0;
+}
+.search-dropdown.active { display: block; animation: slideDown 0.2s; }
+
+.search-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 15px; border-bottom: 1px solid #f5f5f5;
+    cursor: pointer; transition: background 0.15s, border-left 0.1s;
+    border-left: 3px solid transparent;
+}
+.search-item:hover { background: #fafafa; }
+.search-item:last-child { border-bottom: none; }
+.search-item img { width: 40px; height: 58px; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+.search-item-info { flex: 1; }
+.search-item-info h4 { font-size: 14px; font-weight: 700; color: #333; margin-bottom: 3px; line-height: 1.3; }
+.search-item-info span { font-size: 12px; color: #999; }
+.search-item-empty { padding: 20px 15px; text-align: center; color: #999; font-size: 14px; line-height: 1.8; }
+
+.nav-btn {
+    cursor: pointer; font-weight: 600; margin-right: 18px;
+    display: flex; align-items: center; gap: 6px; position: relative;
+    font-size: 14px; color: #444; transition: color 0.2s;
+}
+.nav-btn:hover { color: var(--primary-red); }
+.btn-gold {
+    background: linear-gradient(135deg, #ffc107, #ff9800);
+    color: white !important; padding: 6px 16px;
+    border-radius: 20px; font-weight: bold; font-size: 13px;
+    box-shadow: 0 2px 8px rgba(255,152,0,0.3);
+}
+
+/* =========================================
+   2. DROPDOWN MENU
+   ========================================= */
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.16);
+    width: 380px;
+    max-height: 480px;
+    overflow-y: auto;
+    display: none;
+    z-index: 9999;
+    animation: slideDown 0.2s ease;
+    border: 1px solid rgba(0,0,0,0.06);
+}
+.dropdown-menu.show { display: block; }
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Thể loại: mở xuống căn trái theo nút */
+.dropdown-category {
+    left: 0 !important;
+    right: auto !important;
+}
+
+/* Lịch sử: mở xuống căn phải theo nút */
+.dropdown-history {
+    right: 0 !important;
+    left: auto !important;
+    width: 320px;
+}
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 14px;
+}
+.cate-item {
+    padding: 10px 14px;
+    background: #f7f7f7;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    color: #555;
+    transition: all 0.2s;
+    border: 1.5px solid transparent;
+}
+.cate-item:hover {
+    background: var(--primary-red);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(217,32,39,0.25);
+}
+
+.history-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 15px; border-bottom: 1px solid #f5f5f5;
+    cursor: pointer; transition: background 0.15s;
+}
+.history-item:hover { background: #fafafa; }
+.history-item:last-child { border-bottom: none; }
+.history-item img { width: 48px; height: 68px; object-fit: cover; border-radius: 5px; box-shadow: var(--shadow-sm); }
+.history-info h4 {
+    font-size: 14px; font-weight: 700; color: #333;
+    margin-bottom: 5px; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.history-info span { font-size: 12px; color: #999; display: flex; align-items: center; gap: 5px; }
+
+.container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+
+/* =========================================
+   3. SECTION HEADER
+   ========================================= */
+.section-head {
+    display: flex; align-items: center; padding: 11px 16px;
+    margin-bottom: 18px; border-radius: 6px; color: white;
+    background: linear-gradient(135deg, var(--primary-red), #ff4444);
+    box-shadow: 0 3px 10px rgba(217,32,39,0.2);
+}
+.section-title { font-weight: 800; text-transform: uppercase; display: flex; align-items: center; gap: 10px; font-size: 15px; letter-spacing: 0.5px; }
+.section-head.simple {
+    background: transparent; color: var(--primary-red);
+    border-bottom: 3px solid var(--primary-red);
+    padding: 0 0 10px 0; border-radius: 0; margin-top: 40px;
+    box-shadow: none;
+}
+
+/* =========================================
+   4. COMIC CARD - NÂNG CẤP HOÀN TOÀN
+   ========================================= */
+.comic-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 20px 16px;
+    margin-top: 5px;
+}
+
+.comic-item {
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    border-radius: var(--card-radius);
+    background: white;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+.comic-item:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lg);
+}
+
+/* Wrapper ảnh tỉ lệ 2:3 */
+.comic-img-wrap {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    position: relative;
+    overflow: hidden;
+    background: #e8e8e8;
+}
+
+/* Ảnh chính */
+.comic-img-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+.comic-item:hover .comic-img-wrap img {
+    transform: scale(1.06);
+}
+
+/* Gradient overlay phía dưới ảnh */
+.comic-img-wrap::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 55%;
+    background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 50%, transparent 100%);
+    pointer-events: none;
+}
+
+/* Tên truyện overlay trên ảnh */
+.comic-overlay-title {
+    position: absolute; bottom: 8px; left: 0; right: 0;
+    padding: 0 10px;
+    font-size: 13px; font-weight: 700; color: white;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    z-index: 2;
+}
+
+/* Badge HOT */
+.badge-hot {
+    position: absolute; top: 8px; left: 8px;
+    background: linear-gradient(135deg, #ff416c, #d92027);
+    color: white; font-size: 10px; padding: 3px 8px;
+    border-radius: 4px; font-weight: 800; z-index: 3;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 6px rgba(217,32,39,0.4);
+}
+
+/* Badge FOLLOW */
+.badge-follow {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(217,32,39,0.9);
+    color: white; font-size: 11px; padding: 3px 7px;
+    border-radius: 4px; font-weight: 700; z-index: 3;
+}
+
+/* Phần text dưới ảnh */
+.comic-info {
+    padding: 10px 10px 12px;
+}
+.comic-name {
+    font-size: 13px; font-weight: 700; color: #222;
+    margin: 0;
+    padding: 8px 10px 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    line-height: 1.4;
+    text-align: center;
+}
+.comic-meta {
+    font-size: 11px; color: #999;
+    display: flex; justify-content: center; align-items: center;
+    gap: 8px;
+    padding: 0 10px 10px;
+    text-align: center;
+}
+.comic-meta span:first-child { color: var(--primary-red); font-weight: 600; }
+
+/* Skeleton loading khi ảnh lỗi */
+.comic-img-wrap img.img-error {
+    display: none;
+}
+.comic-img-placeholder {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    color: rgba(255,255,255,0.6);
+    font-size: 12px; text-align: center; padding: 10px;
+    gap: 8px;
+}
+.comic-img-placeholder i { font-size: 28px; opacity: 0.4; }
+.comic-img-placeholder span {
+    font-weight: 600; font-size: 13px; color: white;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.btn-more {
+    display: block; margin: 35px auto 10px;
+    padding: 11px 45px;
+    border: 2px solid var(--primary-red); color: var(--primary-red);
+    background: white; border-radius: 25px;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-more:hover { background: var(--primary-red); color: white; box-shadow: 0 4px 12px rgba(217,32,39,0.25); }
+
+/* =========================================
+   5. TRANG CHI TIẾT
+   ========================================= */
+.detail-breadcrumb { margin-bottom: 20px; font-size: 13px; color: #888; }
+.detail-breadcrumb a:hover { color: var(--primary-red); }
+.detail-layout { display: flex; gap: 30px; align-items: flex-start; }
+.dt-main { flex: 1; min-width: 0; }
+.dt-sidebar { width: 300px; flex-shrink: 0; }
+
+.dt-info-card {
+    background: white; padding: 22px; border-radius: 12px;
+    display: flex; gap: 25px;
+    box-shadow: var(--shadow-sm); margin-bottom: 30px;
+}
+.dt-cover {
+    width: 200px; flex-shrink: 0; border-radius: 8px;
+    overflow: hidden; box-shadow: var(--shadow-md);
+    aspect-ratio: 2/3;
+}
+.dt-cover img { width: 100%; height: 100%; object-fit: cover; }
+.dt-meta { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.dt-title { font-size: 26px; text-transform: uppercase; font-weight: 900; color: #222; margin-bottom: 6px; line-height: 1.2; }
+.dt-rating { color: #ffc107; font-size: 14px; margin-bottom: 15px; }
+.dt-row { font-size: 14px; margin-bottom: 9px; color: #555; }
+.dt-row strong { color: #333; font-weight: 700; width: 100px; display: inline-block; }
+.dt-status { color: #28a745; font-weight: bold; }
+
+.dt-actions { margin-top: 22px; display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.btn-dt-read {
+    background: var(--primary-red); color: white; border: none;
+    padding: 13px 30px; border-radius: 30px;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(217,32,39,0.35); transition: 0.2s;
+}
+.btn-dt-read:hover { transform: translateY(-2px); background: #b91c22; }
+.btn-dt-follow {
+    background: white; color: var(--primary-red);
+    border: 2px solid var(--primary-red); padding: 11px 28px;
+    border-radius: 30px; font-weight: 700; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s;
+}
+.btn-dt-follow:hover { background: #fff0f0; transform: translateY(-2px); }
+.btn-dt-follow.following { background: var(--primary-red); color: white; box-shadow: 0 4px 12px rgba(217,32,39,0.3); }
+.follow-count { font-size: 12px; color: #999; margin-top: 6px; }
+
+.dt-header {
+    border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 15px;
+    font-size: 16px; font-weight: 700; color: #d92027;
+    display: flex; align-items: center; gap: 8px;
+}
+.dt-chapter-box { background: white; border-radius: 10px; padding: 0; overflow: hidden; box-shadow: var(--shadow-sm); }
+.dt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dt-table th { text-align: left; background: #fff0f1; color: #d92027; padding: 12px 20px; font-weight: 700; }
+.dt-table td { padding: 12px 20px; border-bottom: 1px solid #f5f5f5; color: #333; }
+.dt-table tr:hover td { background: #fafafa; }
+.dt-chap-link { font-weight: 600; cursor: pointer; transition: 0.2s; }
+.dt-chap-link:hover { color: #d92027; }
+.btn-dt-view-all {
+    display: block; margin: 15px auto;
+    border: 1.5px solid #ddd; background: white;
+    padding: 10px 40px; border-radius: 20px;
+    color: #666; font-size: 13px; cursor: pointer; transition: all 0.2s;
+}
+.btn-dt-view-all:hover { background: var(--primary-red); color: white; border-color: var(--primary-red); }
+
+.dt-comment-wrap { background: white; padding: 22px; border-radius: 12px; margin-top: 30px; box-shadow: var(--shadow-sm); }
+.dt-input-row { display: flex; gap: 15px; margin-bottom: 20px; }
+.dt-user-avatar { width: 45px; height: 45px; background: #eee; border-radius: 50%; }
+.dt-input { flex: 1; border: 1.5px solid #eee; border-radius: 8px; padding: 12px; background: #fafafa; height: 60px; resize: none; outline: none; }
+.dt-input:focus { border-color: var(--primary-red); background: white; }
+.btn-dt-submit { background: #333; color: white; border: none; padding: 8px 25px; border-radius: 4px; font-weight: bold; font-size: 12px; float: right; cursor: pointer; }
+
+.dt-sidebar-box { background: white; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); }
+.dt-sidebar-head { background: linear-gradient(135deg, var(--primary-red), #ff4444); color: white; padding: 13px 16px; font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: 0.5px; }
+.dt-top-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; transition: background 0.15s; }
+.dt-top-item:hover { background: #fafafa; }
+.dt-top-rank { font-size: 17px; font-weight: 900; color: #ddd; width: 22px; text-align: center; }
+.dt-top-item:nth-child(1) .dt-top-rank { color: #d92027; }
+.dt-top-item:nth-child(2) .dt-top-rank { color: #ff9800; }
+.dt-top-item:nth-child(3) .dt-top-rank { color: #ffc107; }
+.dt-top-img { width: 50px; height: 70px; object-fit: cover; border-radius: 5px; box-shadow: var(--shadow-sm); }
+.dt-top-info h4 { font-size: 13px; font-weight: 700; margin: 0 0 4px 0; line-height: 1.3; }
+.dt-top-info span { font-size: 11px; color: #888; }
+
+/* =========================================
+   6. MODAL CHƯƠNG
+   ========================================= */
+.chapter-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.65); z-index: 2000;
+    display: none; justify-content: center; align-items: center;
+}
+.chapter-modal-overlay.active { display: flex; animation: fadeIn 0.25s; }
+.chapter-modal-box {
+    background: white; width: 90%; max-width: 900px;
+    max-height: 82vh; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 12px 50px rgba(0,0,0,0.3);
+}
+.chapter-modal-header {
+    background: linear-gradient(135deg, var(--primary-red), #ff4444);
+    color: white; padding: 18px 25px;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.chapter-modal-header h3 { font-size: 17px; font-weight: 700; margin: 0; }
+.chapter-modal-close {
+    background: none; border: none; color: white; font-size: 28px;
+    cursor: pointer; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; transition: background 0.2s;
+}
+.chapter-modal-close:hover { background: rgba(255,255,255,0.2); }
+.chapter-modal-search { padding: 14px 22px; background: #f7f7f7; border-bottom: 1px solid #e8e8e8; }
+.chapter-search-input {
+    width: 100%; padding: 10px 16px;
+    border: 1.5px solid #ddd; border-radius: 22px;
+    outline: none; font-size: 14px; transition: 0.2s;
+}
+.chapter-search-input:focus { border-color: var(--primary-red); }
+.chapter-modal-body { padding: 18px 22px; max-height: 52vh; overflow-y: auto; }
+.chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.chapter-btn {
+    padding: 11px; background: #f7f7f7;
+    border: 1.5px solid #e8e8e8; border-radius: 7px;
+    text-align: center; cursor: pointer;
+    font-weight: 600; font-size: 13px; color: #555; transition: all 0.2s;
+}
+.chapter-btn:hover { background: var(--primary-red); color: white; border-color: var(--primary-red); transform: translateY(-2px); }
+.chapter-btn.current { background: #fff3cd; border-color: #ffc107; color: #856404; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* =========================================
+   7. RESPONSIVE
+   ========================================= */
+@media (max-width: 900px) {
+    .comic-list { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px 12px; }
+}
+@media (max-width: 768px) {
+    .dropdown-menu { width: calc(100vw - 30px); max-width: 380px; }
+    .dropdown-category { left: 0 !important; right: auto !important; }
+    .dropdown-history  { right: 0 !important; left: auto !important; width: calc(100vw - 30px); }
+    .category-grid { grid-template-columns: repeat(2, 1fr); }
+    .chapter-modal-box { width: 95%; max-height: 90vh; }
+    .chapter-grid { grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); }
+    .detail-layout { flex-direction: column; }
+    .dt-sidebar { width: 100%; }
+    .dt-info-card { flex-direction: column; align-items: center; }
+    .dt-cover { width: 160px; }
+    .dt-title { font-size: 20px; }
+}
+
+@media (max-width: 600px) {
+    /* Header mobile */
+    header { height: auto; padding: 0; }
+    body { padding-top: 110px; }
+
+    .header-inner {
+        width: 100%;
+        flex-wrap: wrap;
+        padding: 8px 12px 6px;
+        gap: 6px;
+    }
+
+    .logo {
+        font-size: 16px;
+        margin-right: 0;
+        flex: 1;
+    }
+
+    /* Hàng 1: logo + các nút icon */
+    .header-inner > div:last-child {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    /* Ẩn text label của nav-btn, chỉ giữ icon */
+    .nav-btn span,
+    .nav-btn:not(#userNavBtn) > span { display: none; }
+    .nav-btn { margin-right: 4px; font-size: 18px; }
+
+    /* Search bar xuống hàng thứ 2, full width */
+    .search-bar {
+        order: 3;
+        width: 100%;
+        max-width: 100%;
+        flex: none;
+    }
+
+    /* Comic grid: 2 cột trên mobile */
+    .comic-list {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 8px;
+    }
+
+    .comic-name { font-size: 12px; padding: 6px 8px 2px; }
+    .comic-meta { font-size: 10px; padding: 0 8px 8px; }
+
+    .container { padding: 0 10px; margin-top: 12px; }
+    .section-title { font-size: 13px; }
+}
+
+/* =========================================
+   8. READ SEARCH
+   ========================================= */
+.read-search .search-dropdown { width: 350px; }
